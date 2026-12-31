@@ -194,7 +194,7 @@ class AdBlocker(private val ctx: Context) {
                     LISTS.forEach { url ->
                         runCatching {
                             val rb = Request.Builder().url(url)
-                                .header("User-Agent", "Mozilla/5.0 SpiderBrowser/3.1.0")
+                                .header("User-Agent", "Mozilla/5.0 SpiderBrowser/3.1.1")
                             if (cache.exists() && cache.length() > 2000) {
                                 rb.header("If-Modified-Since", httpDate(cache.lastModified()))
                             }
@@ -232,7 +232,7 @@ class AdBlocker(private val ctx: Context) {
     /** Downloads one list to disk (streamed, 304-aware). Returns true when new content was stored. */
     private fun download(url: String, f: File): Boolean {
         return try {
-            val rb = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0 SpiderBrowser/3.1.0")
+            val rb = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0 SpiderBrowser/3.1.1")
             if (f.exists() && f.length() > 2000) rb.header("If-Modified-Since", httpDate(f.lastModified()))
             http.newCall(rb.build()).execute().use { r ->
                 if (r.code == 304) {

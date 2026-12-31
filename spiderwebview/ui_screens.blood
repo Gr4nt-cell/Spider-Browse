@@ -8,7 +8,7 @@ const SCREEN_FRONT: u32 = 2
 const SCREEN_NOTICE: u32 = 3
 
 /// Side margin of the floating bar, how tall it is, and the widest it gets on tablets.
-const SIDE: f32 = 8.0
+const SIDE: f32 = 24.0
 const BAR: f32 = 46.0
 const SLOT: f32 = 36.0
 const WIDEST: f32 = 560.0
@@ -19,7 +19,7 @@ const TABS: f32 = 30.0
 fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
 
 fn Ui.wide(u: Ui) -> f32 { std.f32.min(u.w - SIDE * 2.0, WIDEST) }
-fn Ui.floor(u: Ui) -> f32 { u.h - std.f32.max(u.bottom + 4.0, 8.0) }
+fn Ui.floor(u: Ui) -> f32 { u.h - std.f32.max(u.bottom + 14.0, 18.0) }
 /// How much of the top of the screen the bar takes there.
 fn Ui.roof(u: Ui) -> f32 { if u.desk { TOOLS + TABS } else if u.at_top { BAR + 14.0 } else { 0.0 } }
 
@@ -96,7 +96,7 @@ fn Ui.dock(u: Ui, mut s: Scene, now: i64) {
     let shift = gone * (BAR + 48.0)
     if !u.at_top {
         let shade: u32 = if k.dark { 0x080A14 } else { 0xFFFFFF }
-        s.shade(rect(0.0, u.h - 76.0, u.w, 76.0), 0.0, shade, with_alpha(shade, (if k.dark { 0.36 } else { 0.18 }) * (1.0 - gone)), 0)
+        s.shade(rect(0.0, u.h - 86.0, u.w, 86.0), 0.0, shade, with_alpha(shade, (if k.dark { 0.36 } else { 0.18 }) * (1.0 - gone)), 0)
     }
     s.open(AT_CONTROL, rect(x, if u.at_top { y - shift } else { y + shift }, full, BAR), 1.0, 1.0 - gone)
     s.glass(rect(0.0, 0.0, full, BAR), BAR / 2.0, k.bar)

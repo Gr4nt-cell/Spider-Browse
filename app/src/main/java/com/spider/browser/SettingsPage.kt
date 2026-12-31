@@ -1107,7 +1107,7 @@ private fun ToolbarSettings(s: BrowserState) {
                 s.overlayToolbar = it; s.barVisible = true; s.save(); s.syncToolbarViewport()
             }
             if (s.overlayToolbar) {
-                sw("Hide by itself", s.autoHide, "After 3 seconds without a touch, and while scrolling. Tap anywhere to bring it back.") { s.autoHide = it; s.barVisible = true; s.save() }
+                sw("Hide by itself", s.autoHide, "After 7 seconds without a touch, and while scrolling. Tap anywhere to bring it back.") { s.autoHide = it; s.barVisible = true; s.save() }
             }
         }
         SGroup { act("Reset toolbar", AppleIcons.Refresh, cGray) { s.resetToolbar() } }

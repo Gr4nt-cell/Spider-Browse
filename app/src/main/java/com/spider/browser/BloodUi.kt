@@ -56,10 +56,10 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 /** Room the floating bar takes above the navigation area. */
-internal val DockRoom = 52.dp
+internal val DockRoom = 62.dp
 /** The same for the two rows of the desktop look; everybody who keeps clear of it adds the 10 that are missing. */
 internal val DeskRoom = 64.dp
-private const val BAR_STAYS_MS = 3000L
+private const val BAR_STAYS_MS = 7000L
 
 /** Sends the bar away some seconds after the last touch. [busy]: something is open that it belongs to. */
 @Composable
@@ -330,7 +330,7 @@ internal fun DockPreview(s: BrowserState, modifier: Modifier = Modifier) {
         ui.tell(SpiderUi.CONTROLS, message = s.toolbarItems.joinToString("") { SpiderUi.row(it) })
     }
     Box(
-        modifier.fillMaxWidth().height(74.dp).clipToBounds().onSizeChanged {
+        modifier.fillMaxWidth().height(80.dp).clipToBounds().onSizeChanged {
             ui.tell(SpiderUi.SIZE, (it.width / density * 16).toInt(), (it.height / density * 16).toInt())
         }
     ) {
