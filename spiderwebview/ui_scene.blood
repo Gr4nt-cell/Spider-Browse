@@ -1,0 +1,170 @@
+namespace spiderwebview
+
+// What the interface draws. Blood decides every position, colour and word; the phone's painter replays the list.
+// Lengths are in dp and travel as sixteenths. One node is 48 bytes, then its text, then its spoken label.
+
+const NODE_END: u8 = 0
+const NODE_GLASS: u8 = 1
+const NODE_FILL: u8 = 2
+const NODE_TEXT: u8 = 3
+const NODE_ICON: u8 = 4
+const NODE_SITE: u8 = 5
+const NODE_FIELD: u8 = 6
+const NODE_HIT: u8 = 7
+const NODE_BLUR: u8 = 8
+const NODE_CLOCK: u8 = 9
+/// Holds the nodes up to its NODE_END: moved, scaled about its middle and faded as one.
+const NODE_GROUP: u8 = 10
+/// Like a group, but its content (`color2` sixteenths high) scrolls.
+const NODE_SCROLL: u8 = 11
+const NODE_RING: u8 = 12
+
+const LEFT: u8 = 0
+const MIDDLE: u8 = 1
+const RIGHT: u8 = 2
+
+/// The spot also answers a long press.
+const HIT_HOLD: u8 = 1
+/// Sideways swipes on it change tabs, upward ones open the tab overview.
+const HIT_SWIPE: u8 = 2
+/// It only stops touches from reaching the page.
+const HIT_QUIET: u8 = 4
+const HIT_OFF: u8 = 8
+/// An upward flick on it counts too.
+const HIT_FLICK: u8 = 16
+
+const GROUP_CLIP: u8 = 1
+const FILL_DIAGONAL: u8 = 1
+
+@derive(Copy)
+struct Rect { x: f32, y: f32, w: f32, h: f32 }
+
+fn rect(x: f32, y: f32, w: f32, h: f32) -> Rect { Rect { x, y, w, h } }
+fn Rect.inset(r: Rect, by: f32) -> Rect { rect(r.x + by, r.y + by, r.w - by * 2.0, r.h - by * 2.0) }
+
+struct Node {
+    kind: u8
+    flags: u8 = 0
+    align: u8 = 0
+    lines: u8 = 1
+    id: u32 = 0
+    at: Rect
+    radius: f32 = 0.0
+    alpha: f32 = 1.0
+    color: u32 = 0
+    color2: u32 = 0
+    size: f32 = 0.0
+    weight: u16 = 400
+    /// Scale of a group or stroke of an icon in thousandths, or the edition of a field's text.
+    extra: u16 = 1000
+}
+
+struct Scene { out: std.bytes.Bytes }
+
+fn sixteenths(v: f32) -> u32 { (v * 16.0).to_i32().cast_unsigned() }
+
+fn small(v: f32, scale: f32) -> u16 { std.f32.clamp(v * scale, 0.0, 65535.0).to_u16() }
+
+fn Scene.push(mut s: Scene, n: Node, text: str, label: str) {
+    s.out.push_byte(n.kind)
+    s.out.push_byte(n.flags)
+    s.out.push_byte(n.align)
+    s.out.push_byte(n.lines)
+    s.out.push_u32_le(n.id)
+    s.out.push_u32_le(sixteenths(n.at.x))
+    s.out.push_u32_le(sixteenths(n.at.y))
+    s.out.push_u32_le(sixteenths(n.at.w))
+    s.out.push_u32_le(sixteenths(n.at.h))
+    s.out.push_u16_le(small(n.radius, 16.0))
+    s.out.push_u16_le(small(n.alpha, 1000.0))
+    s.out.push_u32_le(n.color)
+    s.out.push_u32_le(n.color2)
+    s.out.push_u16_le(small(n.size, 16.0))
+    s.out.push_u16_le(n.weight)
+    s.out.push_u16_le(n.extra)
+    s.out.push_u16_le(cut(text).to_u16())
+    s.out.push_u16_le(cut(label).to_u16())
+    s.out.push_u16_le(0)
+    s.out.push_str(text[0..cut(text)])
+    s.out.push_str(label[0..cut(label)])
+}
+
+/// How much of a text fits the node, never splitting a character.
+fn cut(s: str) -> u64 { if s.len() <= 4000 { s.len() } else { s.floor_char_boundary(4000) } }
+
+fn Scene.glass(mut s: Scene, at: Rect, radius: f32, fill: u32) {
+    s.push(Node { kind: NODE_GLASS, at, radius, color: fill }, "", "")
+}
+
+fn Scene.fill(mut s: Scene, at: Rect, radius: f32, color: u32) {
+    s.push(Node { kind: NODE_FILL, at, radius, color, color2: color }, "", "")
+}
+
+/// A fill that runs from one colour to another, downwards or from the top left corner to the bottom right one.
+fn Scene.shade(mut s: Scene, at: Rect, radius: f32, color: u32, color2: u32, flags: u8) {
+    s.push(Node { kind: NODE_FILL, flags, at, radius, color, color2 }, "", "")
+}
+
+fn Scene.ring(mut s: Scene, at: Rect, radius: f32, color: u32, wide: f32) {
+    s.push(Node { kind: NODE_RING, at, radius, color, size: wide }, "", "")
+}
+
+fn Scene.text(mut s: Scene, at: Rect, what: str, size: f32, weight: u16, color: u32, align: u8) {
+    s.push(Node { kind: NODE_TEXT, align, at, color, size, weight }, what, "")
+}
+
+/// Text that may break into [lines], starting at the top of its box.
+fn Scene.prose(mut s: Scene, at: Rect, what: str, size: f32, weight: u16, color: u32, lines: u8) {
+    s.push(Node { kind: NODE_TEXT, lines, at, color, size, weight }, what, "")
+}
+
+/// A line drawing in the middle of [at], [size] dp large, drawn on a 24 by 24 grid.
+fn Scene.icon(mut s: Scene, at: Rect, size: f32, path: str, stroke: f32, color: u32) {
+    let box = rect(at.x + (at.w - size) / 2.0, at.y + (at.h - size) / 2.0, size, size)
+    s.push(Node { kind: NODE_ICON, at: box, color, extra: small(stroke, 1000.0) }, path, "")
+}
+
+/// The picture of a site, or its first letter: [key] is the address, [letter] what to show without one.
+fn Scene.site(mut s: Scene, at: Rect, radius: f32, key: str, letter: str, size: f32) {
+    s.push(Node { kind: NODE_SITE, at, radius, size }, key, letter)
+}
+
+fn Scene.hit(mut s: Scene, id: u32, at: Rect, radius: f32, label: str, flags: u8) {
+    s.push(Node { kind: NODE_HIT, flags, id, at, radius }, "", label)
+}
+
+/// Opens a group that is moved to [at], scaled and faded; its nodes count from its top left corner.
+fn Scene.open(mut s: Scene, id: u32, at: Rect, scale: f32, alpha: f32) {
+    s.push(Node { kind: NODE_GROUP, id, at, alpha, extra: small(scale, 1000.0) }, "", "")
+}
+
+fn Scene.open_clip(mut s: Scene, id: u32, at: Rect, radius: f32) {
+    s.push(Node { kind: NODE_GROUP, flags: GROUP_CLIP, id, at, radius }, "", "")
+}
+
+fn Scene.scroll(mut s: Scene, id: u32, at: Rect, content: f32, radius: f32) {
+    s.push(Node { kind: NODE_SCROLL, id, at, radius, color2: sixteenths(content) }, "", "")
+}
+
+fn Scene.close(mut s: Scene) { s.push(Node { kind: NODE_END, at: rect(0.0, 0.0, 0.0, 0.0) }, "", "") }
+
+/// A value on its way to another one.
+@derive(Copy)
+struct Glide { from: f32, to: f32, start: i64, ms: i64 }
+
+fn still(v: f32) -> Glide { Glide { from: v, to: v, start: 0, ms: 0 } }
+
+/// Quick at first, then settling: the curve of the design's own transitions.
+fn Glide.at(g: Glide, now: i64) -> f32 {
+    if g.ms <= 0 || now >= g.start + g.ms { return g.to }
+    if now <= g.start { return g.from }
+    let left = 1.0 - (now - g.start).to_f32() / g.ms.to_f32()
+    g.to + (g.from - g.to) * left * left * left * left
+}
+
+fn Glide.moving(g: Glide, now: i64) -> bool { g.ms > 0 && now < g.start + g.ms }
+
+fn Glide.turn(g: Glide, to: f32, now: i64, ms: i64) -> Glide {
+    if g.to == to { return g }
+    Glide { from: g.at(now), to, start: now, ms }
+}

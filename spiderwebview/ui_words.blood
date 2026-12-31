@@ -1,0 +1,194 @@
+namespace spiderwebview
+
+// What the interface knows about addresses and words: reading the address bar, suggestions, often visited sites.
+
+struct Place { title: str, url: str, time: i64 }
+
+const HINT_PAST: u8 = 0
+const HINT_BOOKMARK: u8 = 1
+const HINT_HISTORY: u8 = 2
+const HINT_WEB: u8 = 3
+
+/// A line under the address bar. [target] is what to open, the same as [title] for a search.
+struct Hint { kind: u8, title: str, under: str, target: str }
+
+fn low(s: str) -> str { std.text.ascii_lower_str(s) }
+
+/// The site of an address: without "www." and "m.", port, name and password.
+fn place_site(url: str) -> str {
+    let from: u64 = 0
+    match try url.find("://") {
+        .Ok(at) => { from = at + 3 }
+        .Err(_) => { return "" }
+    }
+    let to = from
+    while to < url.len() && url.byte(to) != '/' && url.byte(to) != '?' && url.byte(to) != '#' {
+        if url.byte(to) == '@' { from = to + 1 }
+        to += 1
+    }
+    let end = from
+    while end < to && url.byte(end) != ':' { end += 1 }
+    let host = low(url[from..end].clone())
+    if host.starts_with("www.") { return host[4..host.len()].clone() }
+    if host.starts_with("m.") && host.len() > 4 { return host[2..host.len()].clone() }
+    host
+}
+
+/// An address without its scheme, "www." and a last slash: how people write it.
+fn short_address(url: str) -> str {
+    let from: u64 = 0
+    let scheme = url.find("://") catch { NotFound => MISS }
+    if scheme != MISS { from = scheme + 3 }
+    if url[from..url.len()].starts_with("www.") { from += 4 }
+    let to = url.len()
+    if to > from && url.byte(to - 1) == '/' { to -= 1 }
+    url[from..to].clone()
+}
+
+fn is_number_address(t: str) -> bool {
+    let dots: u64 = 0
+    let i: u64 = 0
+    let digits: u64 = 0
+    while i < t.len() && t.byte(i) != '/' && t.byte(i) != ':' {
+        let c = t.byte(i)
+        if c == '.' {
+            if digits == 0 { return false }
+            dots += 1
+            digits = 0
+        } else if c >= '0' && c <= '9' && digits < 3 {
+            digits += 1
+        } else {
+            return false
+        }
+        i += 1
+    }
+    dots == 3 && digits > 0
+}
+
+/// What was typed as an address, or "" when it is something to search for.
+fn read_address(typed: str) -> str {
+    let t = typed.trim().clone()
+    let start = low(t)
+    let local = start.starts_with("localhost") || is_number_address(t)
+    if start.starts_with("about:") || start.starts_with("file:") || start.starts_with("content:") { return t }
+    if start.starts_with("https://") { return "https://${t[8..t.len()]}" }
+    if start.starts_with("http://") {
+        let rest = t[7..t.len()].clone()
+        if low(rest).starts_with("localhost") || is_number_address(rest) { return "http://$rest" }
+        return "https://$rest"
+    }
+    if t.contains("://") { return t }
+    if local && !t.contains(" ") { return "http://$t" }
+    let last = t.len()
+    if !t.contains(" ") && t.contains(".") && t.byte(0) != '.' && t.byte(last - 1) != '.' { return "https://$t" }
+    ""
+}
+
+/// Search pages do not count as places someone often visits.
+fn is_search_site(host: str) -> bool {
+    host == "google.com" || host.starts_with("google.co") || host == "bing.com" || host == "duckduckgo.com" ||
+        host == "search.brave.com" || host == "search.yahoo.com" || host == "yandex.com" || host == "ecosia.org" ||
+        host == "startpage.com"
+}
+
+const WEEK_MS: i64 = 604800000
+
+struct Often { host: str, visits: u64, place: u64 }
+
+/// The sites visited most in the last seven days, as positions in [history] (newest visit first).
+fn often_visited(history: Vec<Place>, now: i64, most: u64) -> Vec<Place> {
+    let at: Map<str, u64> = Map.new()
+    let found: Vec<Often> = []
+    for i in 0..history.len() {
+        if now - history[i].time > WEEK_MS { continue }
+        let host = place_site(history[i].url)
+        if host.is_empty() || !history[i].url.starts_with("http") || is_search_site(host) { continue }
+        match at.lookup(host) {
+            .Some(n) => { found[n].visits += 1 }
+            .None => {
+                at.insert(host.clone(), found.len())
+                found.push(Often { host, visits: 1, place: i })
+            }
+        }
+    }
+    let out: Vec<Place> = []
+    let used: Vec<bool> = Vec.filled(found.len(), false)
+    while out.len() < most {
+        let best: u64 = MISS
+        for i in 0..found.len() {
+            if !used[i] && (best == MISS || found[i].visits > found[best].visits) { best = i }
+        }
+        if best == MISS { break }
+        used[best] = true
+        let p = found[best].place
+        out.push(Place { title: found[best].host.clone(), url: history[p].url.clone(), time: history[p].time })
+    }
+    out
+}
+
+/// How well a text answers what was typed: 2 when it starts with it, 1 when it has it, 0 when not.
+/// One letter only counts at the start, or everything would match.
+fn answers(text: str, q: str) -> u8 {
+    if text.starts_with(q) { return 2 }
+    if q.len() >= 2 && text.contains(q) { return 1 }
+    0
+}
+
+fn page_key(url: str) -> str {
+    let s = low(url)
+    let end = s.find("#") catch { NotFound => s.len() }
+    while end > 0 && s.byte(end - 1) == '/' { end -= 1 }
+    s[0..end].clone()
+}
+
+fn add_hint(mut out: Vec<Hint>, mut seen: Set<str>, move h: Hint, move key: str) {
+    if seen.insert(key) { out.push(h) }
+}
+
+/// The lines for what is typed: past searches, bookmarks, history, then what the search engine offers.
+fn hints_for(typed: str, past: Vec<str>, bookmarks: Vec<Place>, history: Vec<Place>, web: Vec<str>, most: u64) -> Vec<Hint> {
+    let q = low(typed.trim())
+    let out: Vec<Hint> = []
+    let seen: Set<str> = Set.new()
+    if q.is_empty() {
+        for i in 0..past.len() {
+            if out.len() >= 6 { break }
+            add_hint(mut out, mut seen, Hint { kind: HINT_PAST, title: past[i].clone(), under: "", target: past[i].clone() }, "q:${low(past[i])}")
+        }
+        return out
+    }
+    for want in [2u8, 1u8] {
+        for i in 0..past.len() {
+            if out.len() >= 3 { break }
+            if answers(low(past[i]), q) == want {
+                add_hint(mut out, mut seen, Hint { kind: HINT_PAST, title: past[i].clone(), under: "", target: past[i].clone() }, "q:${low(past[i])}")
+            }
+        }
+    }
+    add_places(mut out, mut seen, bookmarks, q, HINT_BOOKMARK, 2)
+    add_places(mut out, mut seen, history, q, HINT_HISTORY, 2)
+    for i in 0..web.len() {
+        if out.len() >= most { break }
+        add_hint(mut out, mut seen, Hint { kind: HINT_WEB, title: web[i].clone(), under: "", target: web[i].clone() }, "q:${low(web[i])}")
+    }
+    while out.len() > most { let _ = out.pop() catch { NotFound => break } }
+    out
+}
+
+fn add_places(mut out: Vec<Hint>, mut seen: Set<str>, places: Vec<Place>, q: str, kind: u8, most: u64) {
+    let added: u64 = 0
+    for want in [2u8, 1u8] {
+        for i in 0..places.len() {
+            if added >= most { return }
+            let host = place_site(places[i].url)
+            let fit = std.num.max(answers(low(places[i].title), q), answers(host, q))
+            if fit != want { continue }
+            if seen.contains("u:${page_key(places[i].url)}") || (kind == HINT_HISTORY && seen.contains("h:$host")) { continue }
+            seen.insert("h:$host")
+            let title = if places[i].title.trim().is_empty() { short_address(places[i].url) } else { places[i].title.clone() }
+            let hint = Hint { kind, title, under: short_address(places[i].url), target: places[i].url.clone() }
+            add_hint(mut out, mut seen, hint, "u:${page_key(places[i].url)}")
+            added += 1
+        }
+    }
+}

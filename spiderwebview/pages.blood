@@ -1,0 +1,130 @@
+namespace spiderwebview
+
+// What a page is given: the styles that hide its advertising, and clean links.
+
+const HIDE: str = "{display:none!important}\n"
+
+fn simple_selector(s: [u8]) -> bool {
+    if s.len() < 3 || s.len() > 65 || (s[0] != '#' && s[0] != '.') { return false }
+    for i in 1..s.len() {
+        let c = s[i]
+        if !(is_letter(c) || (c >= '0' && c <= '9') || c == '_' || c == '-') { return false }
+    }
+    true
+}
+
+/// A script for the start of every page: hides what the lists hide everywhere, except on the sites they spare.
+pub fn Core.generic_script(c: Core) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    if c.generic.is_empty() { return out }
+    let css = std.bytes.Bytes.new()
+    let group: u64 = 0
+    for s in c.generic {
+        if simple_selector(s) {
+            if group > 0 { css.push_byte(',') }
+            css.push_bytes(s)
+            group += 1
+            if group == 32 {
+                css.push_str(HIDE)
+                group = 0
+            }
+        } else {
+            if group > 0 { css.push_str(HIDE) }
+            group = 0
+            css.push_bytes(s)
+            css.push_str(HIDE)
+        }
+    }
+    if group > 0 { css.push_str(HIDE) }
+
+    out.push_str("(function(){try{if(window!==window.top||window.__lqGen)return;var X={")
+    let first = true
+    for h in c.unhidden {
+        if !first { out.push_byte(',') }
+        first = false
+        push_text(mut out, h)
+        out.push_str(":1")
+    }
+    out.push_str("};var p=location.hostname;while(p){if(X[p])return;var i=p.indexOf('.');if(i<0)break;p=p.substring(i+1);}window.__lqGen=1;var C=")
+    push_text(mut out, css)
+    out.push_str(";function add(){var r=document.head||document.documentElement;if(!r)return false;var s=document.createElement('style');s.id='lq-generic';s.textContent=C;r.appendChild(s);return true;}if(!add()){document.addEventListener('DOMContentLoaded',add,{once:true});}}catch(e){}})();\n")
+    out
+}
+
+/// A quoted JavaScript string. Bytes that are no valid text are replaced.
+fn push_text(mut out: std.bytes.Bytes, s: [u8]) { std.json.push_str(mut out, std.text.from_utf8_lossy(s)) }
+
+/// The styles that hide advertising on one site: its own rules and those of the domains above it.
+pub fn Core.site_style(c: Core, name: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    let host = lowered(name)
+    let h = host.view_of()
+    while !h.is_empty() {
+        if c.no_hiding.contains(hash_of(h, K_SITE)) { return out }
+        h = parent_of(h)
+    }
+    let seen: Set<u64> = Set.new()
+    c.each_selector(host, K_SHOW) { s => let _ = seen.insert(hash_of(s, 0)) }
+    c.each_selector(host, K_HIDE) { s =>
+        if out.len() < 200_000 && seen.insert(hash_of(s, 0)) {
+            out.push_bytes(s)
+            out.push_str(HIDE)
+        }
+    }
+    out
+}
+
+fn Core.each_selector(c: Core, host: [u8], seed: u64, f: [u8] -> ()) {
+    let h = host
+    while !h.is_empty() {
+        let key = hash_of(h, seed)
+        let at = c.heads[key % HEADS]
+        while at != NONE {
+            let l = c.links[at.to_u64()]
+            if l.key == (key >> 32).to_u32() && l.size > 0 { f(c.part(l.value, l.size)) }
+            at = l.next
+        }
+        h = parent_of(h)
+    }
+}
+
+const TRACKING: [str; 28] = [
+    "fbclid", "gclid", "gbraid", "wbraid", "dclid", "msclkid", "yclid", "twclid",
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "utm_cid",
+    "mc_cid", "mc_eid", "igshid", "ref_src", "_hsenc", "_hsmi", "oly_enc_id", "oly_anon_id",
+    "vero_id", "wickedid", "rb_clickid", "s_cid", "mkt_tok",
+]
+
+/// The address without the parameters that follow people from site to site; empty when there is nothing to remove.
+pub fn clean_link(address: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    let start = lowered(address[0..std.num.min(address.len(), 8)])
+    if !starts_at(start, 0, "http://") && !starts_at(start, 0, "https://") { return out }
+    let ask = index_of(address, '?', 0)
+    if ask == MISS { return out }
+    let hash = index_of(address, '#', 0)
+    if hash < ask { return out }
+    let end = if hash == MISS { address.len() } else { hash }
+    out.push_bytes(address[0..ask])
+    let kept: u64 = 0
+    let removed = false
+    each_part(address[ask + 1..end], '&') { part =>
+        if !part.is_empty() {
+            let eq = index_of(part, '=', 0)
+            let name = lowered(if eq == MISS { part } else { part[0..eq] })
+            if is_one_of(name, TRACKING) {
+                removed = true
+            } else {
+                out.push_byte(if kept == 0 { '?' } else { '&' })
+                out.push_bytes(part)
+                kept += 1
+            }
+        }
+    }
+    if !removed {
+        out.clear()
+        return out
+    }
+    out.push_bytes(address[end..address.len()])
+    out
+}

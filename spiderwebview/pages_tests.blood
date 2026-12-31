@@ -1,0 +1,57 @@
+namespace spiderwebview
+
+fn style(list: str, host: str) -> str { core_with(list).site_style(host).to_str() ?? "?" }
+
+test "styles for one site" {
+    let l = "a.test,b.test##.ad\nwww.a.test##.top\na.test#@#.never\n~c.test##.wide\na.test##.x:has-text(ad)\n@@||b.test^$$elemhide\n"
+    assert style(l, "www.a.test") == ".top{display:none!important}\n.ad{display:none!important}\n"
+    assert style(l, "a.test") == ".ad{display:none!important}\n"
+    assert style(l, "b.test") == ""
+    assert style(l, "other.test") == ""
+    assert style("a.test##.ad\nwww.a.test#@#.ad", "www.a.test") == ""
+    assert style("a.test##.ad\nwww.a.test#@#.ad", "m.a.test") == ".ad{display:none!important}\n"
+}
+
+test "unsafe or unsupported selectors are left out" {
+    assert !usable_selector("a{color:red}")
+    assert !usable_selector("</style>")
+    assert !usable_selector("+js(x)")
+    assert !usable_selector("div:-abp-has(.x)")
+    assert usable_selector("div[id^=\"ad:x\"]:not(.y)::before") == false
+    assert usable_selector("div[id^=\"ad-\"]:not(.y)::before")
+}
+
+test "the script for every page" {
+    let s = core_with("##.one\n##.one\n###two\n##div[a=\"b\"]\n@@||calm.test^$$generichide\n").generic_script().to_str() ?? "?"
+    assert s.contains("X={\"calm.test\":1}")
+    assert s.contains(r##".one,#two{display:none!important}\ndiv[a=\"b\"]{display:none!important}\n"##)
+    assert core_with("").generic_script().is_empty()
+}
+
+fn cleaned(s: str) -> str { clean_link(s).to_str() ?? "?" }
+
+test "clean links" {
+    assert cleaned("https://a.test/p?utm_source=x&id=2&fbclid=3#top") == "https://a.test/p?id=2#top"
+    assert cleaned("https://a.test/p?gclid=3") == "https://a.test/p"
+    assert cleaned("https://a.test/p?UTM_Source=3&q=%26") == "https://a.test/p?q=%26"
+    assert cleaned("https://a.test/p?id=2") == ""
+    assert cleaned("https://a.test/#x?utm_source=1") == ""
+    assert cleaned("ftp://a.test/?gclid=1") == ""
+}
+
+test "the C surface" {
+    let h = spider_new(0)
+    assert h != 0
+    assert spider_add(h, LIST_FILTERS, "||ads.test^\n@@||ads.test/ok^\na.test##.ad\n") == 3
+    assert spider_add(h, LIST_HOSTS, "0.0.0.0 host.test") == 1
+    assert spider_judge(h, 0, 0, "https://ads.test/", "a.test") == FOUND_BLOCKED
+    assert spider_judge(h, 0, 0, "https://ads.test/ok/", "a.test") == FOUND_ALLOWED
+    assert spider_judge(h, 0, 0, "https://host.test/", "a.test") == FOUND_HOST
+    assert spider_judge(h, 0, 0, "https://b.test/pagead/", "a.test") == FOUND_KNOWN
+    assert spider_judge(h, 0, ASK_HOSTS_ONLY, "https://b.test/pagead/", "a.test") == 0
+    let small: [u8; 4] = [0; 4]
+    assert spider_text(h, TEXT_SITE, "a.test", mut small) == 28
+    assert small[0] == 0
+    assert spider_free(h) == 0
+    assert spider_judge(h, 0, 0, "https://ads.test/", "a.test") == -1
+}

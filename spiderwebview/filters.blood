@@ -1,0 +1,529 @@
+namespace spiderwebview
+
+// Filter lists in the Adblock Plus / uBlock Origin / AdGuard syntax, packed into flat arrays.
+//
+// The text of every rule lives in one byte array and a rule is a small fixed record that points into it. Rules
+// are found through one table of chains keyed by a word of the address, so a request looks at a handful of rules
+// however long the lists are. A rule this file cannot honour is skipped, never half applied.
+
+const T_SCRIPT: u8 = 1
+const T_IMAGE: u8 = 2
+const T_CSS: u8 = 4
+const T_XHR: u8 = 8
+const T_FRAME: u8 = 16
+const T_MEDIA: u8 = 32
+const T_FONT: u8 = 64
+const T_OTHER: u8 = 128
+
+const F_HOST: u16 = 1
+const F_START: u16 = 2
+const F_END: u16 = 4
+const F_REGEX: u16 = 8
+const F_IMPORTANT: u16 = 16
+const F_THIRD: u16 = 32
+const F_FIRST: u16 = 64
+
+const NONE: u32 = 0xFFFF_FFFF
+const HEADS: u64 = 131_072
+
+// Seeds of the hash: one per kind of key.
+const K_BLOCK: u64 = 0x11
+const K_ALLOW: u64 = 0x22
+const K_BLOCK_ON: u64 = 0x33
+const K_ALLOW_ON: u64 = 0x44
+const K_SHOW: u64 = 0x55
+const K_HIDE: u64 = 0x66
+const K_HOST: u64 = 0x77
+const K_SITE: u64 = 0x88
+const K_BAD: u64 = 0x99
+
+/// One network rule. [text]..[text + size] is its pattern, [on] and [off] are its domain lists ("a.com|b.com").
+@derive(Copy)
+struct Rule {
+    text: u32
+    on: u32
+    off: u32
+    size: u16
+    on_size: u16
+    off_size: u16
+    flags: u16
+    types: u8
+    not_types: u8
+}
+
+/// A link of a chain. [value] is a rule, or the place of a selector in the text.
+@derive(Copy)
+struct Link {
+    key: u32
+    value: u32
+    size: u32
+    next: u32
+}
+
+enum Compiled {
+    Waiting
+    Refused
+    Ready { m: regex.Matcher }
+}
+
+pub struct Core {
+    priv low: bool
+    priv text: Vec<u8>
+    priv rules: Vec<Rule>
+    priv links: Vec<Link>
+    priv heads: Vec<u32>
+    /// Rules without any word to look them up by.
+    priv loose_block: Vec<u32>
+    priv loose_allow: Vec<u32>
+    priv patterns: Map<u32, Compiled>
+    priv hosts: Set<u64>
+    priv allowed_sites: Set<u64>
+    priv no_hiding: Set<u64>
+    priv unhidden: Vec<Vec<u8>>
+    priv generic: Vec<Vec<u8>>
+    priv generic_seen: Set<u64>
+    priv generic_size: u64
+    priv hiding: u64
+    priv important: bool
+    priv words: Vec<regex.Matcher>
+}
+
+pub fn Core.new(low: bool) -> Core {
+    Core {
+        low
+        text: []
+        rules: []
+        links: []
+        heads: Vec.filled(HEADS, NONE)
+        loose_block: []
+        loose_allow: []
+        patterns: Map.new()
+        hosts: Set.new()
+        allowed_sites: Set.new()
+        no_hiding: Set.new()
+        unhidden: []
+        generic: []
+        generic_seen: Set.new()
+        generic_size: 0
+        hiding: 0
+        important: false
+        words: []
+    }
+}
+
+pub fn Core.count(c: Core) -> u64 { c.rules.len() + c.hiding }
+
+fn Core.link(mut c: Core, key: u64, value: u32, size: u32) {
+    let slot = key % HEADS
+    c.links.push(Link { key: (key >> 32).to_u32(), value, size, next: c.heads[slot] })
+    c.heads[slot] = (c.links.len() - 1).to_u32()
+}
+
+fn Core.keep(mut c: Core, s: [u8]) -> u32 {
+    let at = c.text.len().to_u32()
+    for i in 0..s.len() { c.text.push(s[i]) }
+    at
+}
+
+fn Core.part(c: Core, at: u32, size: u32) -> [u8] {
+    c.text.view_of()[at.to_u64()..at.to_u64() + size.to_u64()]
+}
+
+/// Adds every line of one list.
+pub fn Core.add_list(mut c: Core, list: [u8]) {
+    each_line(list) { line => c.add_line(line) }
+}
+
+fn each_line(s: [u8], f: [u8] -> ()) {
+    let at: u64 = 0
+    while at < s.len() {
+        let end = index_of(s, '\n', at)
+        let stop = if end == MISS { s.len() } else { end }
+        f(trimmed(s[at..stop]))
+        at = stop + 1
+    }
+}
+
+fn Core.add_line(mut c: Core, line: [u8]) {
+    if line.len() < 3 || line.len() > 8000 || line[0] == '!' || line[0] == '[' { return }
+    let mark = hiding_mark(line)
+    if mark != MISS {
+        c.add_hiding(line, mark)
+    } else if line[0] != '#' {
+        c.add_rule(line)
+    }
+}
+
+// ---- Hiding rules ----
+
+/// Where "##", "#@#" and their relatives start.
+fn hiding_mark(line: [u8]) -> u64 {
+    let i = index_of(line, '#', 0)
+    while i != MISS {
+        for m in ["##", "#@#", "#?#", "#@?#", "#$#", "#@$#", "#%#", "#@%#"] {
+            if starts_at(line, i, m) { return i }
+        }
+        i = index_of(line, '#', i + 1)
+    }
+    MISS
+}
+
+fn Core.add_hiding(mut c: Core, line: [u8], mark: u64) {
+    let show = starts_at(line, mark, "#@#")
+    if !show && !starts_at(line, mark, "##") { return }
+    let from = if show { mark + 3 } else { mark + 2 }
+    let selector = line[from..line.len()]
+    if !usable_selector(selector) { return }
+    let domains = lowered(line[0..mark])
+    if domains.is_empty() {
+        if !show { c.add_generic(selector) }
+        return
+    }
+    let at: u32 = NONE
+    let any = false
+    each_part(domains, ',') { raw =>
+        let d = trimmed(raw)
+        if !d.is_empty() && d[0] != '~' && !has_byte(d, '*') && !has_byte(d, '/') {
+            any = true
+            if at == NONE { at = c.keep(selector) }
+            c.link(hash_of(d, if show { K_SHOW } else { K_HIDE }), at, selector.len().to_u32())
+            if !show { c.hiding += 1 }
+        }
+    }
+    // Only "not on this site" domains: it holds everywhere else.
+    if !any && !show && !has_byte(domains, '*') && !has_byte(domains, '/') { c.add_generic(selector) }
+}
+
+fn each_part(s: [u8], by: u8, f: [u8] -> ()) {
+    let at: u64 = 0
+    loop {
+        let end = index_of(s, by, at)
+        if end == MISS {
+            f(s[at..s.len()])
+            break
+        }
+        f(s[at..end])
+        at = end + 1
+    }
+}
+
+fn Core.add_generic(mut c: Core, selector: [u8]) {
+    c.hiding += 1
+    let most: u64 = if c.low { 650 } else { 950 }
+    let room: u64 = if c.low { 26_000 } else { 38_000 }
+    if c.generic.len() >= most || c.generic_size > room { return }
+    if !c.generic_seen.insert(hash_of(selector, 0)) { return }
+    c.generic_size += selector.len() + 2
+    c.generic.push(selector.to_vec())
+}
+
+fn is_letter(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }
+
+/// Plain CSS only: nothing that needs a script, and nothing that could end the style it is put in.
+fn usable_selector(s: [u8]) -> bool {
+    if s.is_empty() || s.len() > 300 || s[0] == '+' || s[0] == '^' { return false }
+    for i in 0..s.len() {
+        let c = s[i]
+        if c == '{' || c == '}' || c == '<' || c < ' ' { return false }
+    }
+    let i: u64 = 0
+    while i < s.len() {
+        if s[i] != ':' {
+            i += 1
+        } else {
+            let a = if i + 1 < s.len() && s[i + 1] == ':' { i + 2 } else { i + 1 }
+            let b = a
+            while b < s.len() && (is_letter(s[b]) || s[b] == '-') { b += 1 }
+            if b > a && !known_pseudo(lowered(s[a..b])) { return false }
+            i = b
+        }
+    }
+    true
+}
+
+fn known_pseudo(name: [u8]) -> bool {
+    is_one_of(name, [
+        "not", "is", "where", "has", "nth-child", "nth-of-type", "nth-last-child", "nth-last-of-type",
+        "first-child", "last-child", "first-of-type", "last-of-type", "only-child", "only-of-type",
+        "empty", "link", "visited", "hover", "root", "checked", "disabled", "enabled", "after",
+        "before", "first-line", "first-letter", "lang", "focus", "active",
+    ])
+}
+
+// ---- Network rules ----
+
+/// The '$' in front of the options, or MISS.
+fn options_mark(s: [u8]) -> u64 {
+    let at = last_index_of(s, '$')
+    if at == MISS || at + 1 == s.len() { return MISS }
+    for i in at + 1..s.len() {
+        let c = s[i]
+        let fine = is_letter(c) || (c >= '0' && c <= '9') || c == '~' || c == '_' || c == ',' || c == '=' || c == '|' || c == '.' || c == '*' || c == ':' || c == '%' || c == '-'
+        if !fine { return MISS }
+    }
+    at
+}
+
+fn type_bit(k: [u8]) -> u8 {
+    if is_one_of(k, ["script"]) { return T_SCRIPT }
+    if is_one_of(k, ["image"]) { return T_IMAGE }
+    if is_one_of(k, ["stylesheet", "css"]) { return T_CSS }
+    if is_one_of(k, ["xmlhttprequest", "xhr"]) { return T_XHR }
+    if is_one_of(k, ["subdocument", "frame"]) { return T_FRAME }
+    if is_one_of(k, ["media"]) { return T_MEDIA }
+    if is_one_of(k, ["font"]) { return T_FONT }
+    if is_one_of(k, ["object", "object-subrequest", "ping", "beacon", "websocket", "other", "webrtc"]) { return T_OTHER }
+    0
+}
+
+struct Options {
+    flags: u16 = 0
+    types: u8 = 0
+    not_types: u8 = 0
+    hide_off: bool = false
+    generic_off: bool = false
+    page_off: bool = false
+    refused: bool = false
+    on: Vec<u8>
+    off: Vec<u8>
+}
+
+fn add_domain(mut list: Vec<u8>, d: [u8]) {
+    if !list.is_empty() { list.push('|') }
+    for i in 0..d.len() { list.push(d[i]) }
+}
+
+fn Options.read(text: [u8]) -> Options {
+    let o = Options { on: [], off: [] }
+    each_part(text, ',') { raw =>
+        let opt = trimmed(raw)
+        if !opt.is_empty() {
+            let negated = opt[0] == '~'
+            let name = if negated { opt[1..opt.len()] } else { opt }
+            let eq = index_of(name, '=', 0)
+            let key = if eq == MISS { name } else { name[0..eq] }
+            if is_one_of(key, ["third-party", "3p"]) {
+                o.flags = (o.flags & ~(F_THIRD | F_FIRST)) | (if negated { F_FIRST } else { F_THIRD })
+            } else if is_one_of(key, ["first-party", "1p"]) {
+                o.flags = (o.flags & ~(F_THIRD | F_FIRST)) | (if negated { F_THIRD } else { F_FIRST })
+            } else if is_one_of(key, ["important"]) {
+                o.flags |= F_IMPORTANT
+            } else if is_one_of(key, ["domain", "from"]) {
+                let value = if eq == MISS { name[name.len()..name.len()] } else { name[eq + 1..name.len()] }
+                each_part(value, '|') { raw_domain =>
+                    let d = trimmed(raw_domain)
+                    if !d.is_empty() && !has_byte(d, '*') && !has_byte(d, '/') {
+                        if d[0] == '~' { add_domain(mut o.off, d[1..d.len()]) } else { add_domain(mut o.on, d) }
+                    }
+                }
+            } else if is_one_of(key, ["elemhide", "ehide"]) {
+                o.hide_off = true
+            } else if is_one_of(key, ["generichide", "ghide"]) {
+                o.generic_off = true
+            } else if is_one_of(key, ["document", "doc"]) {
+                o.page_off = true
+            } else if !is_one_of(key, ["match-case", "all", "redirect", "empty", "mp4", "media-redirect"]) {
+                let bit = type_bit(key)
+                if bit == 0 {
+                    o.refused = true
+                } else if negated {
+                    o.not_types |= bit
+                } else {
+                    o.types |= bit
+                }
+            }
+        }
+    }
+    o
+}
+
+fn Core.spare_site(mut c: Core, o: Options, host: [u8]) {
+    let h = hash_of(host, K_SITE)
+    if o.page_off { let _ = c.allowed_sites.insert(h) }
+    if o.page_off || o.hide_off { let _ = c.no_hiding.insert(h) }
+    c.unhidden.push(host.to_vec())
+}
+
+fn Core.add_rule(mut c: Core, line: [u8]) {
+    let allow = starts_at(line, 0, "@@")
+    let body = if allow { line[2..line.len()] } else { line }
+    let mark = options_mark(body)
+    let options: Vec<u8> = if mark == MISS { [] } else { lowered(body[mark + 1..body.len()]) }
+    let pattern = if mark == MISS { body } else { body[0..mark] }
+    if pattern.is_empty() && options.is_empty() { return }
+    let o = Options.read(options)
+    if o.refused { return }
+
+    if o.hide_off || o.generic_off || o.page_off {
+        // Exceptions for a whole site or for its hidden elements are only remembered.
+        if !allow { return }
+        if starts_at(pattern, 0, "||") {
+            let p = lowered(pattern[2..pattern.len()])
+            let end: u64 = 0
+            while end < p.len() && p[end] != '^' && p[end] != '/' { end += 1 }
+            let host = p.view_of()[0..end]
+            if !host.is_empty() && !has_byte(host, '*') { c.spare_site(o, host) }
+        }
+        if !o.on.is_empty() { each_part(o.on, '|') { d => c.spare_site(o, d) } }
+        return
+    }
+
+    let flags = o.flags
+    let kept: Vec<u8> = []
+    let word: u64 = 0
+    if pattern.len() > 2 && pattern[0] == '/' && pattern[pattern.len() - 1] == '/' {
+        flags |= F_REGEX
+        kept = pattern[1..pattern.len() - 1].to_vec()
+    } else {
+        let p = lowered(pattern)
+        let a: u64 = 0
+        let b = p.len()
+        if starts_at(p, 0, "||") {
+            flags |= F_HOST
+            a = 2
+        } else if starts_at(p, 0, "|") {
+            flags |= F_START
+            a = 1
+        }
+        if b > a && p[b - 1] == '|' {
+            flags |= F_END
+            b -= 1
+        }
+        if b > a && p[a] == '*' { flags &= ~(F_HOST | F_START) }
+        if b > a && p[b - 1] == '*' { flags &= ~F_END }
+        let whole = p.view_of()[a..b]
+        word = best_word(whole, flags & (F_HOST | F_START) != 0, flags & F_END != 0, if allow { K_ALLOW } else { K_BLOCK })
+        while a < b && p[a] == '*' { a += 1 }
+        while b > a && p[b - 1] == '*' { b -= 1 }
+        if a == b {
+            // It matches every address: only sensible for named sites.
+            if o.on.is_empty() { return }
+            flags &= ~(F_HOST | F_START | F_END)
+        }
+        kept = p.view_of()[a..b].to_vec()
+    }
+    if kept.len() > 4000 || o.on.len() > 60_000 || o.off.len() > 60_000 { return }
+
+    let rule = Rule {
+        text: c.keep(kept)
+        on: c.keep(o.on)
+        off: c.keep(o.off)
+        size: kept.len().to_u16()
+        on_size: o.on.len().to_u16()
+        off_size: o.off.len().to_u16()
+        flags
+        types: o.types
+        not_types: o.not_types
+    }
+    let id = c.rules.len().to_u32()
+    c.rules.push(rule)
+    if !allow && flags & F_IMPORTANT != 0 { c.important = true }
+    if word != 0 {
+        c.link(word, id, 0)
+    } else if !o.on.is_empty() {
+        each_part(o.on, '|') { d => c.link(hash_of(d, if allow { K_ALLOW_ON } else { K_BLOCK_ON }), id, 0) }
+    } else if allow {
+        c.loose_allow.push(id)
+    } else {
+        c.loose_block.push(id)
+    }
+}
+
+/// Key of the longest word of a pattern that is a whole word of every address it matches; 0 when it has none.
+fn best_word(p: [u8], from_start: bool, to_end: bool, seed: u64) -> u64 {
+    let best: u64 = 0
+    let best_size: u64 = 0
+    let common: u64 = 0
+    let common_size: u64 = 0
+    let i: u64 = 0
+    while i < p.len() {
+        if !is_word(p[i]) {
+            i += 1
+        } else {
+            let j = i
+            while j < p.len() && is_word(p[j]) { j += 1 }
+            let left = if i == 0 { from_start } else { p[i - 1] != '*' }
+            let right = if j == p.len() { to_end } else { p[j] != '*' }
+            let word = p[i..j]
+            if left && right && word.len() >= 2 {
+                if is_one_of(word, ["http", "https", "www", "com", "net", "org", "html", "php", "js", "css"]) {
+                    if word.len() > common_size {
+                        common = hash_of(word, seed)
+                        common_size = word.len()
+                    }
+                } else if word.len() > best_size {
+                    best = hash_of(word, seed)
+                    best_size = word.len()
+                }
+            }
+            i = j
+        }
+    }
+    if best_size > 0 { best } else { common }
+}
+
+// ---- Lists of plain host names ----
+
+/// Hosts files ("0.0.0.0 ads.example.com") and "||ads.example.com^" lines.
+pub fn Core.add_hosts(mut c: Core, list: [u8]) {
+    each_line(list) { line =>
+        if !line.is_empty() && line[0] != '#' && line[0] != '!' {
+            let l = lowered(line)
+            let s = l.view_of()
+            if starts_at(s, 0, "0.0.0.0") || starts_at(s, 0, "127.0.0.1") {
+                let gap: u64 = 0
+                while gap < s.len() && !is_blank(s[gap]) { gap += 1 }
+                s = trimmed(s[gap..s.len()])
+                let end: u64 = 0
+                while end < s.len() && !is_blank(s[end]) && s[end] != '#' { end += 1 }
+                s = s[0..end]
+            }
+            if starts_at(s, 0, "||") {
+                let end: u64 = 2
+                while end < s.len() && s[end] != '^' && s[end] != '/' { end += 1 }
+                s = s[2..end]
+            }
+            c.add_host(s, K_HOST)
+        }
+    }
+}
+
+/// The plain host lines of a list of dangerous sites.
+pub fn Core.add_dangerous(mut c: Core, list: [u8]) {
+    each_line(list) { line =>
+        if starts_at(line, 0, "||") && !has_byte(line, '$') && !has_byte(line, '/') && !has_byte(line, '*') {
+            let l = lowered(line[2..line.len()])
+            let end = l.len()
+            if end > 0 && l[end - 1] == '^' { end -= 1 }
+            c.add_host(l.view_of()[0..end], K_BAD)
+        }
+    }
+}
+
+fn plain_host(h: [u8]) -> [u8] {
+    let a: u64 = if starts_at(h, 0, "www.") { 4 } else { 0 }
+    let b = h.len()
+    while a < b && h[a] == '.' { a += 1 }
+    while b > a && h[b - 1] == '.' { b -= 1 }
+    h[a..b]
+}
+
+fn Core.add_host(mut c: Core, name: [u8], seed: u64) {
+    let h = plain_host(name)
+    if h.len() < 4 || h.len() > 253 || !has_byte(h, '.') { return }
+    for i in 0..h.len() {
+        let x = h[i]
+        if !((x >= 'a' && x <= 'z') || (x >= '0' && x <= '9') || x == '.' || x == '-' || x == '_') { return }
+    }
+    let _ = c.hosts.insert(hash_of(h, seed))
+}
+
+/// Whether [host] or a domain above it is in the set. Top-level names alone never count.
+fn Core.host_listed(c: Core, host: [u8], seed: u64) -> bool {
+    let h = plain_host(host)
+    while has_byte(h, '.') {
+        if c.hosts.contains(hash_of(h, seed)) { return true }
+        h = parent_of(h)
+    }
+    false
+}

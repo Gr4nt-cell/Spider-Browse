@@ -1,0 +1,829 @@
+namespace spiderwebview
+
+// The design, drawn: start page, floating bar, search, tabs and the sheets that rise from the bottom.
+
+const SCREEN_START: u32 = 0
+const SCREEN_START_PRIVATE: u32 = 1
+const SCREEN_FRONT: u32 = 2
+const SCREEN_NOTICE: u32 = 3
+
+/// Side margin of the floating bar, how tall it is, and the widest it gets on tablets.
+const SIDE: f32 = 8.0
+const BAR: f32 = 46.0
+const SLOT: f32 = 36.0
+const WIDEST: f32 = 560.0
+/// The two rows of the desktop look: tools, then tabs.
+const TOOLS: f32 = 44.0
+const TABS: f32 = 30.0
+
+fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+
+fn Ui.wide(u: Ui) -> f32 { std.f32.min(u.w - SIDE * 2.0, WIDEST) }
+fn Ui.floor(u: Ui) -> f32 { u.h - std.f32.max(u.bottom + 4.0, 8.0) }
+/// How much of the top of the screen the bar takes there.
+fn Ui.roof(u: Ui) -> f32 { if u.desk { TOOLS + TABS } else if u.at_top { BAR + 14.0 } else { 0.0 } }
+
+/// Controls lying on the bar or the menu. White on white glass would not show, so light mode darkens them a little.
+fn Ui.key_fill(u: Ui) -> u32 { if u.look.dark { u.look.button } else { 0x0F1E293B } }
+fn Ui.key_line(u: Ui) -> u32 { if u.look.dark { u.look.line } else { 0x1C1E293B } }
+
+fn letter_of(title: str) -> str {
+    let t = title.trim()
+    if t.is_empty() { return "?" }
+    let end: u64 = 1
+    while end < t.len() && !t.is_char_boundary(end) { end += 1 }
+    let first = t[0..end].clone()
+    std.text.ascii_upper_str(first)
+}
+
+/// The whole picture of one screen; its first byte says whether it is still moving.
+fn Ui.draw(u: Ui, screen: u32, now: i64) -> std.bytes.Bytes {
+    let s = Scene { out: std.bytes.Bytes.new() }
+    s.out.push_byte(if u.moving(now) { 1 } else { 0 })
+    if screen == SCREEN_START || screen == SCREEN_START_PRIVATE {
+        u.start_page(mut s, screen == SCREEN_START_PRIVATE)
+    } else if screen == SCREEN_FRONT {
+        u.page_bar(mut s)
+        if u.desk { u.window_bar(mut s) } else { u.dock(mut s, now) }
+        let t = u.shown.at(now)
+        if u.layer != OPEN_NONE && t > 0.002 {
+            match u.layer {
+                OPEN_SEARCH => u.search(mut s, t)
+                OPEN_TABS => u.tab_grid(mut s, t)
+                OPEN_MENU => u.menu(mut s, t)
+                OPEN_SIDE => u.sidebar(mut s, t)
+                _ => u.sheet(mut s, t)
+            }
+        }
+    } else {
+        u.notice_pill(mut s, now)
+    }
+    s.out
+}
+
+fn Ui.moving(u: Ui, now: i64) -> bool {
+    u.shown.moving(now) || u.away.moving(now) || u.noticed.moving(now)
+}
+
+/// The loading line under the status bar.
+fn Ui.page_bar(u: Ui, mut s: Scene) {
+    if u.desk || u.page & PAGE_LOADING == 0 || u.page & PAGE_HOME != 0 { return }
+    let w = u.w * std.f32.clamp(u.progress, 0.04, 1.0)
+    s.shade(rect(0.0, u.top, w * 0.55, 2.5), 0.0, u.look.accent, 0xFF38BDF8, FILL_DIAGONAL)
+    s.shade(rect(w * 0.55, u.top, w * 0.45, 2.5), 0.0, 0xFF38BDF8, 0xFFA855F7, FILL_DIAGONAL)
+}
+
+// The floating bar
+
+fn Ui.usable(u: Ui, name: str) -> bool {
+    match name {
+        "home" => !u.home()
+        "back" => u.page & PAGE_BACK != 0
+        "forward" => u.page & PAGE_FORWARD != 0
+        "share" | "find" | "darksite" | "reader" | "hide_items" | "screenshot" | "bookmark" => !u.home()
+        _ => true
+    }
+}
+
+/// One slim row: the address with reload, back and forward, the chosen controls, the menu.
+fn Ui.dock(u: Ui, mut s: Scene, now: i64) {
+    let gone = u.away.at(now)
+    if gone > 0.995 { return }
+    let k = u.look
+    let full = u.wide()
+    let x = (u.w - full) / 2.0
+    let y = if u.at_top { u.top + 6.0 } else { u.floor() - BAR }
+    let shift = gone * (BAR + 48.0)
+    if !u.at_top {
+        let shade: u32 = if k.dark { 0x080A14 } else { 0xFFFFFF }
+        s.shade(rect(0.0, u.h - 76.0, u.w, 76.0), 0.0, shade, with_alpha(shade, (if k.dark { 0.36 } else { 0.18 }) * (1.0 - gone)), 0)
+    }
+    s.open(AT_CONTROL, rect(x, if u.at_top { y - shift } else { y + shift }, full, BAR), 1.0, 1.0 - gone)
+    s.glass(rect(0.0, 0.0, full, BAR), BAR / 2.0, k.bar)
+    let gap: f32 = 5.0
+    let pair = u.left.len().to_f32()
+    let singles = u.right.len().to_f32() + 1.0
+    // The address keeps at least 116; on narrow screens or with many controls the buttons give way.
+    let gaps = gap * (singles + (if pair > 0.0 { 1.0 } else { 0.0 })) + gap * 2.0
+    let slot = std.f32.clamp((full - gaps - 116.0) / (singles + pair), 26.0, SLOT)
+    let line = (BAR - SLOT) / 2.0
+    let address = rect(gap, line, full - gaps - slot * (singles + pair), SLOT)
+    u.address(mut s, address)
+    let at = address.x + address.w + gap
+    if pair > 0.0 {
+        let both = rect(at, line, slot * pair, SLOT)
+        s.fill(both, SLOT / 2.0, u.key_fill())
+        s.ring(both, SLOT / 2.0, u.key_line(), 1.0)
+        for i in 0..u.left.len() {
+            let n: u32 = if u.left[i] == "forward" { 1 } else { 0 }
+            u.dock_button(mut s, AT_CONTROL + n, rect(at + slot * i.to_f32(), line, slot, SLOT), u.left[i], false)
+        }
+        at += both.w + gap
+    }
+    for i in 0..u.right.len() {
+        u.dock_button(mut s, AT_CONTROL + 2 + i.to_u32(), rect(at, line, slot, SLOT), u.right[i], true)
+        at += slot + gap
+    }
+    u.dock_button(mut s, AT_MENU, rect(at, line, slot, SLOT), "menu", true)
+    s.close()
+}
+
+fn Ui.dock_button(u: Ui, mut s: Scene, id: u32, r: Rect, name: str, round: bool) {
+    let k = u.look
+    if round {
+        // A circle in the middle of its slot, also where the slots are narrow.
+        let d = std.f32.min(r.w, r.h)
+        let spot = rect(r.x + (r.w - d) / 2.0, r.y + (r.h - d) / 2.0, d, d)
+        s.fill(spot, d / 2.0, u.key_fill())
+        s.ring(spot, d / 2.0, u.key_line(), 1.0)
+    }
+    let on = name == "menu" || u.usable(name)
+    let ink = if on { k.text } else { with_alpha(k.text, 0.32) }
+    let say = if name == "menu" { "Menu" } else { action_name(name) }
+    if name == "tabs" {
+        s.text(r, u.count_label(u.private), 14.0, 700, ink, MIDDLE)
+        say = "Tabs, ${u.count(u.private)} open"
+    } else if name == "menu" {
+        s.icon(r, 18.0, ICON_DOTS, 2.8, ink)
+    } else {
+        let marked = name == "bookmark" && u.page & PAGE_MARKED != 0
+        s.icon(r, 17.0, action_icon(name), 2.1, if marked { k.accent } else { ink })
+    }
+    s.hit(id, rect(r.x, r.y - 5.0, r.w, r.h + 10.0), r.w / 2.0, say, HIT_HOLD | (if name == "tabs" { HIT_FLICK } else { 0 }) | (if on { 0 } else { HIT_OFF }))
+}
+
+fn Ui.count(u: Ui, private: bool) -> u64 {
+    let n: u64 = 0
+    for i in 0..u.tabs.len() { if u.tabs[i].private == private { n += 1 } }
+    n
+}
+
+fn Ui.count_label(u: Ui, private: bool) -> str {
+    let n = std.num.max(u.count(private), 1)
+    if n > 99 { ":D" } else { "$n" }
+}
+
+fn Ui.address(u: Ui, mut s: Scene, r: Rect) {
+    let k = u.look
+    let round = r.h / 2.0
+    s.fill(r, round, u.key_fill())
+    s.ring(r, round, u.key_line(), 1.0)
+    if u.arrived > 0.0 {
+        s.open_clip(AT_ADDRESS, r, round)
+        s.fill(rect(0.0, 0.0, r.w * u.arrived, r.h), 0.0, with_alpha(k.accent, 0.20))
+        s.close()
+    }
+    s.hit(AT_ADDRESS, r, round, if u.home() { "Search or enter website" } else { "Address, ${u.url}" }, HIT_HOLD | HIT_SWIPE)
+    let end: f32 = 32.0
+    if u.swipe == 0.0 {
+        u.address_line(mut s, rect(r.x + 8.0, r.y, r.w - 8.0 - end, r.h), u.url, u.page, u.private, true)
+    } else {
+        // While a finger drags the address, the next tab's one slides in beside it.
+        s.open_clip(AT_ADDRESS, r, round)
+        let lane = rect(8.0 + u.swipe, 0.0, r.w - 16.0, r.h)
+        u.address_line(mut s, lane, u.url, u.page, u.private, false)
+        for i in 0..u.tabs.len() {
+            if u.tabs[i].id == u.beside {
+                let step = if u.swipe > 0.0 { 0.0 - (r.w + 10.0) } else { r.w + 10.0 }
+                let kind = if u.tabs[i].url.is_empty() { PAGE_HOME } else if u.tabs[i].url.starts_with("https") { PAGE_SAFE } else { 0 }
+                u.address_line(mut s, rect(lane.x + step, 0.0, lane.w, r.h), u.tabs[i].url, kind, u.tabs[i].private, false)
+            }
+        }
+        s.close()
+        return
+    }
+    u.reload(mut s, rect(r.x + r.w - end, r.y, end, r.h), 15.0)
+}
+
+fn Ui.reload(u: Ui, mut s: Scene, r: Rect, size: f32) {
+    let busy = u.page & PAGE_LOADING != 0 && !u.home()
+    s.icon(r, size, if busy { ICON_CLOSE } else { ICON_RELOAD }, 2.1, if u.home() { with_alpha(u.look.text, 0.32) } else { u.look.text })
+    s.hit(AT_RELOAD, r, r.h / 2.0, if busy { "Stop loading" } else { "Reload" }, if u.home() { HIT_OFF } else { 0 })
+}
+
+/// The site's name, or the invitation to search. Private tabs and unsafe connections are marked in front of it.
+fn Ui.address_line(u: Ui, mut s: Scene, r: Rect, url: str, page: i32, private: bool, touch: bool) {
+    let k = u.look
+    let home = page & PAGE_HOME != 0
+    let safe = home || page & PAGE_SAFE != 0
+    let mark: f32 = if private || !safe { 20.0 } else { 0.0 }
+    if mark > 0.0 {
+        let spot = rect(r.x, r.y, mark, r.h)
+        s.icon(spot, 13.0, if safe { ICON_MASK } else { ICON_OPEN_LOCK }, 2.2, if safe { k.text } else { 0xFFF59E0B })
+        if touch && !safe { s.hit(AT_SHIELD, rect(r.x - 6.0, r.y, mark + 8.0, r.h), 16.0, "Privacy report, connection is not secure", 0) }
+    }
+    let words = if home { if r.w > 190.0 { "Search or enter website" } else { "Search" } } else {
+        let host = place_site(url)
+        if host.is_empty() { short_address(url) } else { host }
+    }
+    s.text(rect(r.x + mark, r.y, r.w - mark, r.h), words, 13.5, 500, if home { k.soft } else { k.text }, MIDDLE)
+}
+
+// The desktop look: the window of Safari on a Mac
+
+fn Ui.window_bar(u: Ui, mut s: Scene) {
+    let k = u.look
+    let base: u32 = if u.private { 0xFF232326 } else if k.dark { 0xFF2B2B2E } else { 0xFFF6F6F7 }
+    let groove = with_alpha(if k.dark { 0 } else { 0 }, if k.dark { 0.30 } else { 0.07 })
+    let rule = with_alpha(if k.dark { 0xFFFFFF } else { 0 }, 0.12)
+    let y = u.top
+    s.fill(rect(0.0, 0.0, u.w, y + TOOLS + TABS), 0.0, base)
+    s.hit(AT_BLANK, rect(0.0, 0.0, u.w, y + TOOLS + TABS), 0.0, "", HIT_QUIET)
+    let roomy = u.w >= 620.0
+    let slot: f32 = if roomy { 36.0 } else { 29.0 }
+    // The window's three lights; leaving the window goes back to the phone look.
+    let lights: Vec<u32> = [0xFFFF5F57, 0xFFFEBC2E, 0xFF28C840]
+    for i in 0..3 {
+        let dot = rect(11.0 + i.to_f32() * 17.0, y + TOOLS / 2.0 - 5.5, 11.0, 11.0)
+        s.fill(dot, 5.5, lights[i])
+        s.ring(dot, 5.5, 0x24000000, 0.6)
+    }
+    s.hit(AT_LEAVE, rect(4.0, y, 58.0, TOOLS), 8.0, "Leave desktop mode", 0)
+    let at: f32 = 63.0
+    u.tool(mut s, AT_SIDE, rect(at, y, slot, TOOLS), ICON_SIDEBAR, "Sidebar", true)
+    at += slot
+    u.tool(mut s, AT_CONTROL, rect(at, y, slot - 2.0, TOOLS), action_icon("back"), "Back", u.usable("back"))
+    at += slot - 2.0
+    u.tool(mut s, AT_CONTROL + 1, rect(at, y, slot - 2.0, TOOLS), action_icon("forward"), "Forward", u.usable("forward"))
+    at += slot + 2.0
+    let right = u.w - 7.0 - slot * 3.0
+    u.tool(mut s, AT_SEND, rect(right, y, slot, TOOLS), ICON_SHARE, "Share", !u.home())
+    u.tool(mut s, AT_PLUS, rect(right + slot, y, slot, TOOLS), ICON_PLUS, "New tab", true)
+    u.tool(mut s, AT_OVERVIEW, rect(right + slot * 2.0, y, slot, TOOLS), ICON_TABS, "Tab overview, ${u.count(u.private)} open", true)
+
+    // The address stands in the middle of the window where it fits, like on a Mac.
+    let room = right - 6.0 - at
+    let wide = std.f32.min(room, std.f32.max(u.w * 0.44, 150.0))
+    let left = std.f32.clamp((u.w - wide) / 2.0, at, right - 6.0 - wide)
+    let field = rect(left, y + 8.0, wide, 28.0)
+    s.fill(field, 7.0, groove)
+    s.ring(field, 7.0, with_alpha(if k.dark { 0xFFFFFF } else { 0 }, 0.05), 0.8)
+    s.hit(AT_ADDRESS, rect(field.x, y + 3.0, field.w, 38.0), 7.0, if u.home() { "Search or enter website name" } else { "Address, ${u.url}" }, HIT_HOLD)
+    let page = rect(field.x + 1.0, field.y, 25.0, field.h)
+    s.icon(page, 14.0, ICON_PAGE_MENU, 2.0, k.soft)
+    s.hit(AT_MENU, rect(page.x, y + 3.0, 27.0, 38.0), 7.0, "Page menu", HIT_HOLD)
+    u.reload(mut s, rect(field.x + field.w - 26.0, field.y, 26.0, field.h), 12.5)
+    let line = rect(field.x + 27.0, field.y, field.w - 54.0, field.h)
+    let safe = u.page & PAGE_SAFE != 0
+    if u.home() {
+        s.text(line, if line.w > 170.0 { "Search or enter website name" } else { "Search" }, 12.5, 400, k.soft, MIDDLE)
+    } else {
+        let name = place_site(u.url)
+        if name.is_empty() { name = short_address(u.url) }
+        if !safe && line.w > 150.0 { name = "Not Secure, $name" }
+        // The lock and the name stand together in the middle, going by the name's usual length.
+        let long = std.f32.min(name.len().to_f32() * 6.3 + 3.0, line.w - 14.0)
+        let start = line.x + (line.w - 14.0 - long) / 2.0
+        s.icon(rect(start, line.y, 12.0, line.h), 10.0, if safe { ICON_LOCK } else { ICON_OPEN_LOCK }, 2.4, if safe { k.soft } else { 0xFFF59E0B })
+        s.text(rect(start + 14.0, line.y, long, line.h), name, 12.5, 500, k.text, LEFT)
+    }
+    let share = if u.page & PAGE_LOADING != 0 && !u.home() { std.f32.clamp(u.progress, 0.05, 1.0) } else { u.arrived }
+    if share > 0.0 {
+        s.open_clip(AT_ADDRESS + 90, field, 7.0)
+        s.fill(rect(0.0, field.h - 2.0, field.w * share, 2.0), 0.0, k.accent)
+        s.close()
+    }
+    u.tab_strip(mut s, rect(0.0, y + TOOLS, u.w, TABS), rule)
+}
+
+fn Ui.tool(u: Ui, mut s: Scene, id: u32, r: Rect, picture: str, say: str, on: bool) {
+    s.icon(r, 16.5, picture, 1.9, if on { with_alpha(u.look.text, 0.82) } else { with_alpha(u.look.text, 0.26) })
+    s.hit(id, r, 8.0, say, HIT_HOLD | (if on { 0 } else { HIT_OFF }))
+}
+
+/// Tabs share the width evenly; with more than fit, the ones around the open tab are shown.
+fn Ui.tab_strip(u: Ui, mut s: Scene, r: Rect, rule: u32) {
+    let k = u.look
+    let mine: Vec<u64> = []
+    let here: u64 = 0
+    for i in 0..u.tabs.len() {
+        if u.tabs[i].private != u.private { continue }
+        if u.tabs[i].id == u.tab { here = mine.len() }
+        mine.push(i)
+    }
+    s.fill(rect(0.0, r.y, r.w, r.h), 0.0, with_alpha(0, if k.dark { 0.24 } else { 0.065 }))
+    s.fill(rect(0.0, r.y, r.w, 0.6), 0.0, rule)
+    let fits = std.num.max((r.w / 96.0).to_u64(), 1)
+    let shown = std.num.min(fits, mine.len())
+    if shown > 0 {
+        let first = if here + 1 > shown { here + 1 - shown } else { 0 }
+        let w = r.w / shown.to_f32()
+        for j in 0..shown {
+            let n = mine[first + j]
+            let spot = rect(j.to_f32() * w, r.y, w, r.h)
+            let open = u.tabs[n].id == u.tab
+            let title = u.tabs[n].title.clone()
+            let host = place_site(u.tabs[n].url)
+            if open { s.fill(spot, 0.0, if u.private { 0xFF3A3A3F } else if k.dark { 0xFF3B3B3F } else { 0xFFF6F6F7 }) }
+            if j > 0 { s.fill(rect(spot.x, r.y, 0.7, r.h), 0.0, rule) }
+            s.hit(AT_TAB + u.tabs[n].id, spot, 0.0, if open { "$title, open now" } else { title }, 0)
+            let cross: f32 = if open { 24.0 } else { 6.0 }
+            // The site's picture and the title stand together in the middle of the tab.
+            let room = w - cross - 8.0
+            let text = std.f32.min(title.len().to_f32() * 6.0 + 4.0, room - 19.0)
+            let x = spot.x + cross + std.f32.max((room - 19.0 - text) / 2.0, 0.0)
+            s.site(rect(x, r.y + 8.0, 14.0, 14.0), 3.5, u.tabs[n].url, letter_of(if host.is_empty() { title } else { host }), 8.0)
+            s.text(rect(x + 19.0, r.y, text, r.h), title, 11.5, if open { 600 } else { 500 }, if open { k.text } else { k.soft }, LEFT)
+            if open {
+                let end = rect(spot.x + 1.0, r.y, 26.0, r.h)
+                s.icon(end, 9.0, ICON_CLOSE, 2.4, k.soft)
+                s.hit(AT_CLOSE_TAB + u.tabs[n].id, end, 6.0, "Close $title", 0)
+            }
+        }
+    }
+    s.fill(rect(0.0, r.y + r.h - 0.7, r.w, 0.7), 0.0, rule)
+}
+
+/// The sidebar of the desktop look, under the window's bar.
+fn Ui.sidebar(u: Ui, mut s: Scene, t: f32) {
+    let k = u.look
+    let w = std.f32.min(u.w * 0.72, 270.0)
+    let y = u.top + u.roof()
+    let tall = u.h - y
+    s.hit(AT_SCRIM, rect(0.0, y, u.w, tall), 0.0, "Close the sidebar", HIT_QUIET)
+    s.open(OPEN_SIDE.to_u32(), rect((t - 1.0) * w, y, w, tall), 1.0, std.f32.min(t * 1.6, 1.0))
+    s.glass(rect(0.0, 0.0, w, tall), 0.0, with_alpha(if k.dark { 0x26262A } else { 0xF1F1F4 }, 0.90))
+    let marks = std.num.min(u.bookmarks.len(), 40)
+    let row: f32 = 38.0
+    let content = 14.0 + row * 6.0 + 40.0 + row * marks.to_f32() + 20.0 + u.bottom
+    s.hit(AT_BLANK, rect(0.0, 0.0, w, tall), 0.0, "", HIT_QUIET)
+    s.scroll(AT_SIDE, rect(0.0, 0.0, w, tall), content, 0.0)
+    let line: f32 = 10.0
+    let count = u.count(false)
+    let names: Vec<str> = [if count == 1 { "1 Tab" } else { "$count Tabs" }, "Private", "Start Page", "Bookmarks", "History", "Downloads"]
+    let pictures: Vec<str> = [ICON_TABS, ICON_MASK, ICON_HOME, ICON_BOOKMARK, ICON_CLOCK, ICON_DOWNLOAD]
+    for i in 0..names.len() {
+        let spot = rect(8.0, line, w - 16.0, row - 2.0)
+        if (i == 0 && !u.private) || (i == 1 && u.private) { s.fill(spot, 7.0, with_alpha(k.text, 0.10)) }
+        s.icon(rect(16.0, line, 22.0, row - 2.0), 16.0, pictures[i], 2.0, k.accent)
+        s.text(rect(46.0, line, w - 60.0, row - 2.0), names[i], 13.5, 500, k.text, LEFT)
+        s.hit(AT_SIDE_ROW + i.to_u32(), spot, 7.0, names[i], 0)
+        line += row
+    }
+    if marks > 0 {
+        s.text(rect(18.0, line + 12.0, w - 36.0, 20.0), "Favourites", 11.5, 700, k.soft, LEFT)
+        line += 38.0
+        for i in 0..marks {
+            let name = if u.bookmarks[i].title.trim().is_empty() { short_address(u.bookmarks[i].url) } else { u.bookmarks[i].title.clone() }
+            s.site(rect(17.0, line + 8.0, 20.0, 20.0), 5.0, u.bookmarks[i].url, letter_of(name), 11.0)
+            s.text(rect(46.0, line, w - 60.0, row - 2.0), name, 13.5, 500, k.text, LEFT)
+            s.hit(AT_BOOKMARK + i.to_u32(), rect(8.0, line, w - 16.0, row - 2.0), 7.0, name, HIT_HOLD)
+            line += row
+        }
+    }
+    s.close()
+    s.close()
+}
+
+// The menu: a small list at the right end of the bar
+
+fn Ui.menu(u: Ui, mut s: Scene, t: f32) {
+    let k = u.look
+    s.push(Node { kind: NODE_BLUR, at: rect(0.0, 0.0, u.w, u.h), alpha: t, color: if k.dark { 0x40000000 } else { 0x1F000000 }, size: 0.0 }, "", "")
+    s.hit(AT_SCRIM, rect(0.0, 0.0, u.w, u.h), 0.0, "Close", HIT_QUIET)
+    let w: f32 = 208.0
+    let row: f32 = 40.0
+    let head: f32 = if u.home() { 6.0 } else { 38.0 }
+    let list = row * u.actions.len().to_f32()
+    let foot: f32 = 46.0
+    let high = u.top + (if u.at_top { u.roof() + 6.0 } else { 12.0 })
+    let low = if u.at_top { u.h - u.bottom - 12.0 } else { u.floor() - BAR - 8.0 }
+    let tall = std.f32.min(head + list + foot, low - high)
+    let edge = (u.w - u.wide()) / 2.0
+    let x = if u.desk { u.w - w - 10.0 } else { u.w - edge - w }
+    let y = if u.at_top { high - 14.0 * (1.0 - t) } else { low - tall + 14.0 * (1.0 - t) }
+    s.open(OPEN_MENU.to_u32(), rect(x, y, w, tall), 0.94 + 0.06 * t, t)
+    s.glass(rect(0.0, 0.0, w, tall), 20.0, k.bar)
+    s.hit(AT_BLANK, rect(0.0, 0.0, w, tall), 20.0, "", HIT_QUIET)
+    if !u.home() {
+        let safe = u.page & PAGE_SAFE != 0
+        s.icon(rect(14.0, 0.0, 20.0, head), 13.0, if safe { ICON_LOCK } else { ICON_OPEN_LOCK }, 2.2, if safe { k.good } else { 0xFFF59E0B })
+        s.text(rect(42.0, 0.0, w - 56.0, head), place_site(u.url), 12.0, 600, k.soft, LEFT)
+        s.hit(AT_SHIELD, rect(4.0, 2.0, w - 8.0, head - 2.0), 16.0, "Privacy report for this site", 0)
+        s.fill(rect(0.0, head - 0.7, w, 0.7), 0.0, with_alpha(k.text, 0.10))
+    }
+    s.scroll(AT_ACTION, rect(0.0, head, w, tall - head - foot), list, 0.0)
+    for i in 0..u.actions.len() {
+        let line = i.to_f32() * row
+        let on = u.actions[i].on
+        s.icon(rect(14.0, line, 20.0, row), 17.0, action_icon(u.actions[i].name), 2.0, if on { k.accent } else { k.text })
+        s.text(rect(44.0, line, w - 80.0, row), u.actions[i].label, 13.5, 500, k.text, LEFT)
+        let value = u.actions[i].value.clone()
+        if on || value == "On" { s.icon(rect(w - 36.0, line, 24.0, row), 14.0, ICON_TICK, 2.6, k.accent) }
+        else if !value.is_empty() && value != "Off" { s.text(rect(w - 60.0, line, 46.0, row), value, 12.0, 600, k.soft, RIGHT) }
+        s.hit(AT_ACTION + i.to_u32(), rect(4.0, line, w - 8.0, row), 14.0, if on { "${u.actions[i].label}, on" } else { u.actions[i].label }, 0)
+    }
+    s.close()
+    let line = tall - foot
+    s.fill(rect(0.0, line, w, 0.7), 0.0, with_alpha(k.text, 0.10))
+    u.small_button(mut s, AT_SMALLER, rect(12.0, line + 8.0, 46.0, 30.0), "A-", "Smaller text", u.zoom > 50)
+    s.text(rect(60.0, line, w - 120.0, foot), "${u.zoom}%", 12.5, 600, k.text, MIDDLE)
+    u.small_button(mut s, AT_BIGGER, rect(w - 58.0, line + 8.0, 46.0, 30.0), "A+", "Bigger text", u.zoom < 200)
+    s.close()
+}
+
+// Search
+
+fn Ui.search(u: Ui, mut s: Scene, t: f32) {
+    let k = u.look
+    s.push(Node { kind: NODE_BLUR, at: rect(0.0, 0.0, u.w, u.h), alpha: t, color: if k.dark { 0x94080C18 } else { 0x8CF1F5FB }, size: 26.0 }, "", "")
+    s.hit(AT_CANCEL, rect(0.0, 0.0, u.w, u.h), 0.0, "Close search", HIT_QUIET)
+    let w = std.f32.min(u.w - 32.0, WIDEST)
+    let x = (u.w - w) / 2.0
+    s.open(OPEN_SEARCH.to_u32(), rect(0.0, 0.0, u.w, u.h), 1.0 + 0.03 * (1.0 - t), t)
+    let y = u.top + 12.0
+    let box = rect(x, y, w - 70.0, 48.0)
+    s.glass(box, 24.0, k.bar)
+    s.icon(rect(x + 12.0, y, 20.0, 48.0), 17.0, ICON_SEARCH, 2.2, k.text)
+    let clear = !u.typed.is_empty()
+    let field_at = rect(x + 40.0, y, box.w - 40.0 - (if clear { 42.0 } else { 14.0 }), 48.0)
+    s.push(Node { kind: NODE_FIELD, id: AT_FIELD, at: field_at, color: k.text, color2: k.accent, size: 15.0, weight: 500, extra: u.edition },
+        u.typed, "Search or enter website name")
+    if clear {
+        let spot = rect(x + box.w - 42.0, y + 5.0, 38.0, 38.0)
+        s.icon(spot, 15.0, ICON_CLOSE, 2.2, k.text)
+        s.hit(AT_CLEAR, spot, 19.0, "Clear", 0)
+    }
+    let cancel = rect(x + w - 66.0, y, 66.0, 48.0)
+    s.text(cancel, "Cancel", 14.0, 600, k.text, MIDDLE)
+    s.hit(AT_CANCEL, cancel, 24.0, "Cancel", 0)
+
+    let list_y = y + 60.0
+    let copied = !u.copied.is_empty() && !u.touched
+    let n = u.hints.len() + (if copied { 1 } else { 0 })
+    if n > 0 {
+        let row: f32 = 54.0
+        let content = 12.0 + row * n.to_f32()
+        let room = u.h - list_y - std.f32.max(u.keyboard, u.bottom) - 12.0
+        let tall = std.f32.max(std.f32.min(content, room), row + 12.0)
+        let panel = rect(x, list_y, w, tall)
+        s.glass(panel, 24.0, k.glass)
+        s.scroll(AT_HINT, panel, content, 24.0)
+        let line: f32 = 6.0
+        if copied {
+            u.line(mut s, rect(6.0, line, w - 12.0, row), ICON_COPY, "Link you copied", short_address(u.copied))
+            s.hit(AT_COPIED, rect(6.0, line, w - 12.0, row), 16.0, "Open the link you copied", 0)
+            line += row
+        }
+        for i in 0..u.hints.len() {
+            let spot = rect(6.0, line, w - 12.0, row)
+            let kind = u.hints[i].kind
+            let picture = match kind { HINT_PAST => ICON_CLOCK, HINT_BOOKMARK => ICON_BOOKMARK, HINT_HISTORY => ICON_CLOCK, _ => ICON_SEARCH }
+            u.line(mut s, rect(spot.x, spot.y, spot.w - 44.0, row), picture, u.hints[i].title, u.hints[i].under)
+            s.hit(AT_HINT + i.to_u32(), rect(spot.x, spot.y, spot.w - 44.0, row), 16.0, u.hints[i].title, 0)
+            let end = rect(spot.x + spot.w - 44.0, line + 5.0, 44.0, 44.0)
+            s.icon(end, 13.0, if kind == HINT_PAST { ICON_CLOSE } else { ICON_FILL }, 2.2, k.faint)
+            s.hit(AT_FILL + i.to_u32(), end, 22.0, if kind == HINT_PAST { "Remove this search" } else { "Put it in the address bar" }, 0)
+            line += row
+        }
+        s.close()
+    }
+    s.close()
+}
+
+/// A row with a small drawing, a title and, when there is one, a second line.
+fn Ui.line(u: Ui, mut s: Scene, r: Rect, picture: str, title: str, under: str) {
+    s.icon(rect(r.x + 8.0, r.y, 24.0, r.h), 16.0, picture, 2.0, u.look.text)
+    let x = r.x + 42.0
+    let w = r.w - 46.0
+    if under.is_empty() {
+        s.text(rect(x, r.y, w, r.h), title, 14.0, 600, u.look.text, LEFT)
+    } else {
+        s.text(rect(x, r.y + 8.0, w, 20.0), title, 14.0, 600, u.look.text, LEFT)
+        s.text(rect(x, r.y + 28.0, w, 16.0), under, 11.5, 400, u.look.soft, LEFT)
+    }
+}
+
+// Tabs
+
+fn Ui.tab_grid(u: Ui, mut s: Scene, t: f32) {
+    let k = u.look
+    s.push(Node { kind: NODE_BLUR, at: rect(0.0, 0.0, u.w, u.h), alpha: t, color: if k.dark { 0x94080C18 } else { 0x8CF1F5FB }, size: 26.0 }, "", "")
+    s.hit(AT_BLANK, rect(0.0, 0.0, u.w, u.h), 0.0, "", HIT_QUIET)
+    s.open(OPEN_TABS.to_u32(), rect(0.0, 0.0, u.w, u.h), 1.0 + 0.03 * (1.0 - t), t)
+    let x: f32 = 16.0
+    let w = u.w - 32.0
+    let y = u.top + 14.0
+    let count = u.count(u.private_tabs)
+    s.text(rect(x, y, w - 200.0, 36.0), if count == 1 { "1 Tab" } else { "$count Tabs" }, 20.0, 700, k.text, LEFT)
+    let pick = rect(x + w - 148.0, y, 148.0, 36.0)
+    s.glass(pick, 18.0, k.glass)
+    let half = rect(pick.x + 3.0, y + 3.0, 63.0, 30.0)
+    let other = rect(half.x + 65.0, y + 3.0, 77.0, 30.0)
+    let chosen = if u.private_tabs { other } else { half }
+    s.fill(chosen, 15.0, if u.private_tabs { 0xC7A855F7 } else if k.dark { 0x4DFFFFFF } else { 0xCCFFFFFF })
+    s.text(half, "Tabs", 12.0, 600, if u.private_tabs { k.soft } else { k.text }, MIDDLE)
+    s.text(other, "Private", 12.0, 600, if u.private_tabs { 0xFFFFFFFF } else { k.soft }, MIDDLE)
+    s.hit(AT_NORMAL, half.inset(-3.0), 18.0, "Tabs", 0)
+    s.hit(AT_PRIVATE, other.inset(-3.0), 18.0, "Private tabs", 0)
+    let more = rect(pick.x - 44.0, y - 1.0, 38.0, 38.0)
+    s.icon(more, 18.0, ICON_MORE, 2.8, k.text)
+    s.hit(AT_MORE_TABS, more, 19.0, "Tab groups, saved and closed tabs", 0)
+
+    let columns: f32 = if w > 860.0 { 5.0 } else if w > 660.0 { 4.0 } else if w > 500.0 { 3.0 } else { 2.0 }
+    let card_w = (w - 12.0 * (columns - 1.0)) / columns
+    let card_h: f32 = 184.0
+    let grid = rect(0.0, y + 50.0, u.w, u.h - y - 50.0)
+    let per = columns.to_u64()
+    let rows = (count + per - 1) / per
+    let under = std.f32.max(u.bottom + 6.0, 18.0)
+    s.scroll(AT_TAB, grid, rows.to_f32() * (card_h + 12.0) + 74.0 + under, 0.0)
+    let n: u64 = 0
+    for i in 0..u.tabs.len() {
+        if u.tabs[i].private != u.private_tabs { continue }
+        let spot = rect(x + (n % per).to_f32() * (card_w + 12.0), 2.0 + (n / per).to_f32() * (card_h + 12.0), card_w, card_h)
+        u.tab_card(mut s, spot, i)
+        n += 1
+    }
+    if n == 0 {
+        s.icon(rect(x, 80.0, w, 40.0), 34.0, if u.private_tabs { ICON_MASK } else { ICON_TABS }, 1.7, k.soft)
+        s.text(rect(x, 128.0, w, 22.0), if u.private_tabs { "No private tabs" } else { "No tabs" }, 15.0, 600, k.text, MIDDLE)
+        if u.private_tabs { s.text(rect(x, 150.0, w, 20.0), "Private tabs leave no history on this phone.", 12.5, 400, k.soft, MIDDLE) }
+    }
+    s.close()
+
+    let line = u.h - under - 44.0
+    let fresh = rect(x, line, 116.0, 44.0)
+    s.glass(fresh, 22.0, k.bar)
+    s.icon(rect(fresh.x + 12.0, line, 22.0, 44.0), 18.0, ICON_PLUS, 2.4, k.text)
+    s.text(rect(fresh.x + 36.0, line, 70.0, 44.0), "New Tab", 14.0, 600, k.text, LEFT)
+    s.hit(AT_NEW_TAB, fresh, 22.0, if u.private_tabs { "New private tab" } else { "New tab" }, 0)
+    let done = rect(x + w - 76.0, line, 76.0, 44.0)
+    s.glass(done, 22.0, k.bar)
+    s.text(done, "Done", 14.0, 600, k.text, MIDDLE)
+    s.hit(AT_DONE, done, 22.0, "Done", 0)
+    s.close()
+}
+
+fn Ui.tab_card(u: Ui, mut s: Scene, r: Rect, n: u64) {
+    let k = u.look
+    let id = u.tabs[n].id
+    let host = place_site(u.tabs[n].url)
+    let title = u.tabs[n].title.clone()
+    let home = u.tabs[n].url.is_empty()
+    let (a, b) = cover(host)
+    if u.private_tabs {
+        a = 0xE67C3AED
+        b = 0xD9A855F7
+    }
+    let here = id == u.tab
+    s.shade(r, 22.0, a, b, FILL_DIAGONAL)
+    s.fill(rect(r.x, r.y + r.h - 34.0, r.w, 34.0), 0.0, 0)
+    s.site(rect(r.x + 14.0, r.y + 14.0, 34.0, 34.0), 11.0, u.tabs[n].url, letter_of(if host.is_empty() { title } else { host }), 15.0)
+    s.prose(rect(r.x + 14.0, r.y + 76.0, r.w - 28.0, 38.0), title, 14.0, 700, 0xFFFFFFFF, 2)
+    s.text(rect(r.x + 14.0, r.y + 116.0, r.w - 28.0, 18.0), if home { "Start Page" } else { host }, 11.0, 400, 0xDDFFFFFF, LEFT)
+    // The strip at the foot of the card, rounded where the card is.
+    s.open_clip(AT_TAB + id, r, 22.0)
+    s.fill(rect(0.0, r.h - 34.0, r.w, 34.0), 0.0, if k.dark { 0xB3141826 } else { 0xB8FFFFFF })
+    s.text(rect(12.0, r.h - 34.0, r.w - 24.0, 34.0), title, 11.5, 600, k.text, LEFT)
+    s.close()
+    s.ring(r, 22.0, if here { k.accent } else { 0x66FFFFFF }, if here { 2.5 } else { 1.0 })
+    s.hit(AT_TAB + id, r, 22.0, if here { "$title, open now" } else { title }, HIT_HOLD)
+    let cross = rect(r.x + r.w - 40.0, r.y, 40.0, 40.0)
+    s.fill(cross.inset(8.0), 12.0, 0x5C0F172A)
+    s.ring(cross.inset(8.0), 12.0, 0x5CFFFFFF, 1.0)
+    s.icon(cross, 12.0, ICON_CLOSE, 2.6, 0xFFFFFFFF)
+    s.hit(AT_CLOSE_TAB + id, cross, 20.0, "Close $title", 0)
+}
+
+// Sheets
+
+/// A sheet's own part is drawn from the top left corner of its padding, [w] wide; the answer is how tall it is.
+fn Ui.sheet(u: Ui, mut s: Scene, t: f32) {
+    let k = u.look
+    s.push(Node { kind: NODE_BLUR, at: rect(0.0, 0.0, u.w, u.h), alpha: t, color: if k.dark { 0x80000000 } else { 0x47000000 }, size: 4.0 }, "", "")
+    s.hit(AT_SCRIM, rect(0.0, 0.0, u.w, u.h), 0.0, "Close", HIT_QUIET)
+    let w = std.f32.min(u.w - 24.0, WIDEST)
+    let inside = w - 32.0
+    let body: f32 = match u.layer {
+        OPEN_SHARE => 132.0
+        _ => 200.0
+    }
+    let most = u.h - u.top - 60.0
+    let tall = std.f32.min(body + 64.0 + 18.0, most)
+    let y = u.h - std.f32.max(u.bottom + 8.0, 22.0) - tall
+    s.open(u.layer.to_u32(), rect((u.w - w) / 2.0, y + 42.0 * (1.0 - t), w, tall), 0.96 + 0.04 * t, t)
+    s.glass(rect(0.0, 0.0, w, tall), 30.0, k.glass)
+    s.hit(AT_BLANK, rect(0.0, 0.0, w, tall), 30.0, "", HIT_QUIET)
+    s.fill(rect((w - 38.0) / 2.0, 12.0, 38.0, 4.0), 2.0, with_alpha(k.text, 0.26))
+    let name = if u.layer == OPEN_SHARE { "Share" } else { "Privacy Report" }
+    s.text(rect(16.0, 28.0, 130.0, 24.0), name, 15.0, 700, k.text, LEFT)
+    if !u.home() { s.text(rect(150.0, 28.0, w - 166.0, 24.0), place_site(u.url), 12.0, 500, k.soft, RIGHT) }
+    s.scroll(AT_ACTION, rect(0.0, 64.0, w, tall - 64.0), body + 18.0, 0.0)
+    if u.layer == OPEN_SHARE { u.share_part(mut s, inside) }
+    else { u.privacy_part(mut s, inside) }
+    s.close()
+    s.close()
+}
+
+fn Ui.sheet_row(u: Ui, mut s: Scene, y: f32, w: f32, name: str) {
+    let r = rect(16.0, y, w, 44.0)
+    s.fill(r, 16.0, u.look.row)
+    s.ring(r, 16.0, u.look.line, 1.0)
+    s.text(rect(30.0, y, w - 28.0, 44.0), name, 13.5, 500, u.look.text, LEFT)
+}
+
+fn Ui.small_button(u: Ui, mut s: Scene, id: u32, r: Rect, words: str, say: str, usable: bool) {
+    s.fill(r, 10.0, u.key_fill())
+    s.ring(r, 10.0, u.key_line(), 1.0)
+    s.text(r, words, 13.0, 600, if usable { u.look.text } else { u.look.faint }, MIDDLE)
+    s.hit(id, rect(r.x - 3.0, r.y - 7.0, r.w + 6.0, 44.0), 12.0, say, if usable { 0 } else { HIT_OFF })
+}
+
+fn Ui.tile(u: Ui, mut s: Scene, id: u32, r: Rect, picture: str, name: str, on: bool) {
+    let box = rect(r.x + (r.w - 52.0) / 2.0, r.y, 52.0, 52.0)
+    s.fill(box, 16.0, if on { u.look.accent } else { u.look.row })
+    s.ring(box, 16.0, u.look.line, 1.0)
+    s.icon(box, 20.0, picture, 2.0, if on { 0xFFFFFFFF } else { u.look.text })
+    s.text(rect(r.x, r.y + 56.0, r.w, 16.0), name, 11.0, 500, u.look.text, MIDDLE)
+    s.hit(id, r, 16.0, if on { "$name, on" } else { name }, 0)
+}
+
+fn Ui.wide_button(u: Ui, mut s: Scene, id: u32, r: Rect, words: str) {
+    s.fill(r, 14.0, u.look.row)
+    s.ring(r, 14.0, u.look.line, 1.0)
+    s.text(r, words, 13.0, 600, u.look.text, MIDDLE)
+    s.hit(id, r, 14.0, words, 0)
+}
+
+fn Ui.share_part(u: Ui, mut s: Scene, w: f32) {
+    let cell = w / 4.0
+    let marked = u.page & PAGE_MARKED != 0
+    u.tile(mut s, AT_SHARE, rect(16.0, 0.0, cell, 74.0), ICON_COPY, "Copy Link", false)
+    u.tile(mut s, AT_SHARE + 1, rect(16.0 + cell, 0.0, cell, 74.0), ICON_BOOKMARK, if marked { "Saved" } else { "Bookmark" }, marked)
+    u.tile(mut s, AT_SHARE + 2, rect(16.0 + cell * 2.0, 0.0, cell, 74.0), ICON_SEND, "Send to", false)
+    u.tile(mut s, AT_SHARE + 3, rect(16.0 + cell * 3.0, 0.0, cell, 74.0), ICON_FILE, "Export PDF", false)
+    u.wide_button(mut s, AT_DONE, rect(16.0, 92.0, w, 40.0), "Done")
+}
+
+fn Ui.privacy_part(u: Ui, mut s: Scene, w: f32) {
+    let k = u.look
+    let home = u.home()
+    let safe = u.page & PAGE_SAFE != 0
+    u.sheet_row(mut s, 0.0, w, if home { "Secure visits (HTTPS)" } else { "Connection" })
+    let how = if home { "${u.secure_share()}%" } else if safe { "Encrypted (HTTPS)" } else { "Not encrypted" }
+    s.text(rect(150.0, 0.0, w - 148.0, 44.0), how, 13.5, 700, if home || safe { k.good } else { 0xFFF59E0B }, RIGHT)
+    u.sheet_row(mut s, 52.0, w, if home { "Open tabs" } else { "Prevented here" })
+    s.text(rect(150.0, 52.0, w - 148.0, 44.0), if home { "${u.tabs.len()}" } else { "${u.blocked_here}" }, 13.5, 700, k.text, RIGHT)
+    u.sheet_row(mut s, 104.0, w, "Trackers and ads prevented")
+    s.text(rect(200.0, 104.0, w - 198.0, 44.0), "${u.blocked}", 13.5, 700, k.text, RIGHT)
+    let half = (w - 8.0) / 2.0
+    u.wide_button(mut s, AT_REPORT, rect(16.0, 160.0, half, 40.0), if home { "Full report" } else { "Site settings" })
+    u.wide_button(mut s, AT_DONE, rect(24.0 + half, 160.0, half, 40.0), "Close")
+}
+
+/// How many of the visits on this phone went over HTTPS, in percent.
+fn Ui.secure_share(u: Ui) -> u64 {
+    let all: u64 = 0
+    let safe: u64 = 0
+    for i in 0..u.history.len() {
+        if u.history[i].url.starts_with("http") { all += 1 }
+        if u.history[i].url.starts_with("https:") { safe += 1 }
+    }
+    if all == 0 { 100 } else { safe * 100 / all }
+}
+
+// Start page
+
+fn Ui.start_page(u: Ui, mut s: Scene, private: bool) {
+    let dark = u.look.dark || private || u.photo
+    let k = if dark == u.look.dark && private == u.private { u.look } else { Look.of(dark, private, 0.24) }
+    let w = std.f32.min(u.w - 32.0, WIDEST)
+    let x = (u.w - w) / 2.0
+    let under = if u.at_top { u.bottom + 24.0 } else { u.h - u.floor() + BAR + 28.0 }
+    let sites = std.num.min(u.bookmarks.len(), 7)
+    let with_sites = u.start & START_SITES != 0 && !u.bookmarks.is_empty()
+    let with_often = !private && u.start & START_OFTEN != 0 && !u.often.is_empty()
+    let recent = std.num.min(u.history.len(), 3)
+    let with_recent = !private && u.start & START_RECENT != 0 && recent > 0
+    let y = u.top + u.roof() + 36.0
+    let tall = y + (if private { 38.0 } else { 0.0 }) + 126.0 + 182.0 + (if with_sites { 38.0 + (sites / 4 + 1).to_f32() * 90.0 } else { 0.0 }) +
+        (if with_often { 128.0 } else { 0.0 }) + (if with_recent { 62.0 + recent.to_f32() * 54.0 } else { 0.0 })
+    s.scroll(AT_BLANK, rect(0.0, 0.0, u.w, u.h), tall + under, 0.0)
+    s.hit(AT_BLANK, rect(0.0, 0.0, u.w, std.f32.max(tall + under, u.h)), 0.0, "", HIT_HOLD | HIT_QUIET)
+    if private {
+        let badge = rect((u.w - 128.0) / 2.0, y, 128.0, 26.0)
+        s.fill(badge, 13.0, 0x57A855F7)
+        s.ring(badge, 13.0, 0x8AC084FC, 1.0)
+        s.icon(rect(badge.x + 9.0, y, 14.0, 26.0), 13.0, ICON_SHIELD, 2.2, 0xFFE9D5FF)
+        s.text(rect(badge.x + 26.0, y, 96.0, 26.0), "Private Session", 11.0, 600, 0xFFE9D5FF, MIDDLE)
+        y += 38.0
+    }
+    if u.start & START_DATE != 0 {
+        s.push(Node { kind: NODE_CLOCK, align: MIDDLE, at: rect(x, y, w, 24.0), size: 16.0, weight: 600, flags: 1 }, u.date, clock_tint(u.wall, u.look.dark, private))
+    }
+    y += 22.0
+    if u.start & START_CLOCK != 0 {
+        s.push(Node { kind: NODE_CLOCK, align: MIDDLE, at: rect(x, y, w, 82.0), size: 74.0, weight: 400 }, u.clock, clock_tint(u.wall, u.look.dark, private))
+    }
+    y += 104.0
+    if with_sites {
+        u.heading(mut s, k, x, y, w, "Favourites")
+        if u.bookmarks.len() > sites {
+            s.text(rect(x + w - 104.0, y, 100.0, 22.0), "All", 12.0, 600, k.accent, RIGHT)
+            s.hit(AT_ALL_SITES, rect(x + w - 64.0, y - 10.0, 64.0, 42.0), 16.0, "All bookmarks", 0)
+        }
+        y += 32.0
+        for i in 0..(sites + 1) {
+            let spot = rect(x + (i % 4).to_f32() * w / 4.0, y + (i / 4).to_f32() * 90.0, w / 4.0, 82.0)
+            if i == sites {
+                let box = rect(spot.x + (spot.w - 58.0) / 2.0, spot.y, 58.0, 58.0)
+                s.fill(box, 18.0, k.row)
+                s.ring(box, 18.0, k.line, 1.0)
+                s.icon(box, 22.0, ICON_PLUS, 2.0, k.text)
+                s.text(rect(spot.x, spot.y + 62.0, spot.w, 18.0), "Add", 11.0, 500, k.text, MIDDLE)
+                s.hit(AT_ADD_SITE, spot, 18.0, "Add a favourite", 0)
+            } else {
+                u.site_tile(mut s, k, spot, AT_BOOKMARK + i.to_u32(), u.bookmarks[i].title, u.bookmarks[i].url)
+            }
+        }
+        y += (sites / 4 + 1).to_f32() * 90.0 + 6.0
+    }
+    u.heading(mut s, k, x, y, w, "Privacy Report")
+    s.text(rect(x + w - 104.0, y, 100.0, 22.0), "Details", 12.0, 600, k.accent, RIGHT)
+    s.hit(AT_DETAILS, rect(x + w - 84.0, y - 10.0, 84.0, 42.0), 16.0, "Privacy details", 0)
+    y += 32.0
+    let card = rect(x, y, w, 138.0)
+    s.glass(card, 24.0, k.glass)
+    s.hit(AT_DETAILS, card, 24.0, "Privacy report, ${u.blocked} trackers and ads prevented", 0)
+    let badge = rect(x + 16.0, y + 16.0, 46.0, 46.0)
+    s.shade(badge, 15.0, 0xD910B981, 0xBF059669, FILL_DIAGONAL)
+    s.ring(badge, 15.0, 0x85FFFFFF, 1.0)
+    s.icon(badge, 22.0, ICON_SHIELD, 2.1, 0xFFFFFFFF)
+    s.text(rect(x + 76.0, y + 15.0, w - 90.0, 18.0), "Intelligent Tracking Shield", 14.0, 700, k.text, LEFT)
+    s.prose(rect(x + 76.0, y + 34.0, w - 90.0, 34.0), "Prevents cross-site profiling while you browse.", 12.0, 400, k.soft, 2)
+    let third = (w - 32.0 - 16.0) / 3.0
+    u.figure(mut s, k, rect(x + 16.0, y + 76.0, third, 48.0), short_count(u.blocked), "Blocked")
+    u.figure(mut s, k, rect(x + 24.0 + third, y + 76.0, third, 48.0), "${u.secure_share()}%", "HTTPS")
+    u.figure(mut s, k, rect(x + 32.0 + third * 2.0, y + 76.0, third, 48.0), "${std.num.max(u.count(private), 1)}", "Active Tabs")
+    y += 150.0
+    if with_often {
+        y += 6.0
+        u.heading(mut s, k, x, y, w, "Often Visited")
+        y += 32.0
+        for i in 0..u.often.len() {
+            u.site_tile(mut s, k, rect(x + i.to_f32() * w / 4.0, y, w / 4.0, 82.0), AT_OFTEN + i.to_u32(), u.often[i].title, u.often[i].url)
+        }
+        y += 90.0
+    }
+    if with_recent {
+        y += 6.0
+        u.heading(mut s, k, x, y, w, "Recent")
+        s.text(rect(x + w - 104.0, y, 100.0, 22.0), "History", 12.0, 600, k.accent, RIGHT)
+        s.hit(AT_HISTORY, rect(x + w - 84.0, y - 10.0, 84.0, 42.0), 16.0, "All history", 0)
+        y += 32.0
+        s.glass(rect(x, y, w, recent.to_f32() * 54.0 + 12.0), 24.0, k.glass)
+        for i in 0..recent {
+            let spot = rect(x + 6.0, y + 6.0 + i.to_f32() * 54.0, w - 12.0, 54.0)
+            let host = place_site(u.history[i].url)
+            s.site(rect(spot.x + 8.0, spot.y + 10.0, 34.0, 34.0), 11.0, u.history[i].url, letter_of(host), 14.0)
+            let title = if u.history[i].title.trim().is_empty() { host.clone() } else { u.history[i].title.clone() }
+            s.text(rect(spot.x + 52.0, spot.y + 8.0, spot.w - 62.0, 20.0), title, 13.5, 600, k.text, LEFT)
+            s.text(rect(spot.x + 52.0, spot.y + 28.0, spot.w - 62.0, 16.0), host, 11.5, 400, k.soft, LEFT)
+            s.hit(AT_RECENT + i.to_u32(), spot, 18.0, title, 0)
+        }
+    }
+    s.close()
+}
+
+fn short_count(n: i64) -> str { if n < 100000 { "$n" } else { "${n / 1000}K" } }
+
+fn Ui.heading(u: Ui, mut s: Scene, k: Look, x: f32, y: f32, w: f32, words: str) {
+    s.text(rect(x + 4.0, y, w - 110.0, 22.0), words, 14.0, 700, k.text, LEFT)
+}
+
+fn Ui.figure(u: Ui, mut s: Scene, k: Look, r: Rect, much: str, what: str) {
+    s.fill(r, 14.0, k.row)
+    s.ring(r, 14.0, k.line, 1.0)
+    s.text(rect(r.x, r.y + 6.0, r.w, 22.0), much, 16.0, 700, k.text, MIDDLE)
+    s.text(rect(r.x, r.y + 28.0, r.w, 14.0), what, 10.5, 500, k.soft, MIDDLE)
+}
+
+fn Ui.site_tile(u: Ui, mut s: Scene, k: Look, r: Rect, id: u32, title: str, url: str) {
+    let box = rect(r.x + (r.w - 58.0) / 2.0, r.y, 58.0, 58.0)
+    let name = if title.trim().is_empty() { place_site(url) } else { title.clone() }
+    s.site(box, 18.0, url, letter_of(name), 22.0)
+    s.text(rect(r.x + 3.0, r.y + 62.0, r.w - 6.0, 18.0), name, 11.0, 500, k.text, MIDDLE)
+    s.hit(id, r, 18.0, name, HIT_HOLD)
+}
+
+// Notices
+
+fn Ui.notice_pill(u: Ui, mut s: Scene, now: i64) {
+    let t = u.noticed.at(now)
+    if t < 0.003 || u.notice.is_empty() { return }
+    let k = u.look
+    let button = !u.notice_button.is_empty()
+    // The painter centres the words; the width is a guess on the safe side and long words end in dots.
+    let letters = u.notice.len().to_f32() * 7.1 + 36.0
+    let extra: f32 = if button { u.notice_button.len().to_f32() * 7.6 + 26.0 } else { 0.0 }
+    let w = std.f32.clamp(letters + extra, 90.0, std.f32.min(u.w - 32.0, 460.0))
+    s.open(AT_NOTICE, rect((u.w - w) / 2.0, u.top + 14.0 - 14.0 * (1.0 - t), w, 38.0), 0.96 + 0.04 * t, t)
+    s.glass(rect(0.0, 0.0, w, 38.0), 19.0, with_alpha(k.bar, if k.dark { 0.72 } else { 0.62 }))
+    s.text(rect(14.0, 0.0, w - 28.0 - extra, 38.0), u.notice, 12.5, 600, k.text, MIDDLE)
+    if button {
+        s.text(rect(w - extra - 4.0, 0.0, extra, 38.0), u.notice_button, 12.5, 700, k.accent, MIDDLE)
+        s.hit(AT_NOTICE, rect(w - extra - 4.0, -3.0, extra, 44.0), 19.0, u.notice_button, if u.noticed.to > 0.5 { 0 } else { HIT_OFF })
+    }
+    s.close()
+}

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spider launcher logo: a glass spider with a black orb on its back. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateY="1.8">
+    <path
+        android:pathData="M56,45 L64.5,38 L68,27.5 M52,45 L43.5,38 L40,27.5 M57,49 L70.5,44.5 L77.5,36 M51,49 L37.5,44.5 L30.5,36 M57,54 L70.5,57.5 L77.5,67 M51,54 L37.5,57.5 L30.5,67 M56,58 L65,65.5 L68,79 M52,58 L43,65.5 L40,79"
+        android:strokeColor="#0D000000"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,60m-9.5,0a9.5,12 0,1 1,19,0a9.5,12 0,1 1,-19,0z"
+        android:fillColor="#0D000000" />
+    </group>
+    <group android:translateY="1.8">
+    <path
+        android:pathData="M56,45 L64.5,38 L68,27.5 M52,45 L43.5,38 L40,27.5 M57,49 L70.5,44.5 L77.5,36 M51,49 L37.5,44.5 L30.5,36 M57,54 L70.5,57.5 L77.5,67 M51,54 L37.5,57.5 L30.5,67 M56,58 L65,65.5 L68,79 M52,58 L43,65.5 L40,79"
+        android:strokeColor="#0D000000"
+        android:strokeWidth="5.300000000000001"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,60m-9.5,0a9.5,12 0,1 1,19,0a9.5,12 0,1 1,-19,0z"
+        android:fillColor="#0D000000" />
+    </group>
+    <group android:translateY="1.8">
+    <path
+        android:pathData="M56,45 L64.5,38 L68,27.5 M52,45 L43.5,38 L40,27.5 M57,49 L70.5,44.5 L77.5,36 M51,49 L37.5,44.5 L30.5,36 M57,54 L70.5,57.5 L77.5,67 M51,54 L37.5,57.5 L30.5,67 M56,58 L65,65.5 L68,79 M52,58 L43,65.5 L40,79"
+        android:strokeColor="#0D000000"
+        android:strokeWidth="6.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,60m-9.5,0a9.5,12 0,1 1,19,0a9.5,12 0,1 1,-19,0z"
+        android:fillColor="#0D000000" />
+    </group>
+    <group android:translateY="1.8">
+    <path
+        android:pathData="M56,45 L64.5,38 L68,27.5 M52,45 L43.5,38 L40,27.5 M57,49 L70.5,44.5 L77.5,36 M51,49 L37.5,44.5 L30.5,36 M57,54 L70.5,57.5 L77.5,67 M51,54 L37.5,57.5 L30.5,67 M56,58 L65,65.5 L68,79 M52,58 L43,65.5 L40,79"
+        android:strokeColor="#0D000000"
+        android:strokeWidth="7.1000000000000005"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,60m-9.5,0a9.5,12 0,1 1,19,0a9.5,12 0,1 1,-19,0z"
+        android:fillColor="#0D000000" />
+    </group>
+    <group android:translateY="1.8">
+    <path
+        android:pathData="M56,45 L64.5,38 L68,27.5 M52,45 L43.5,38 L40,27.5 M57,49 L70.5,44.5 L77.5,36 M51,49 L37.5,44.5 L30.5,36 M57,54 L70.5,57.5 L77.5,67 M51,54 L37.5,57.5 L30.5,67 M56,58 L65,65.5 L68,79 M52,58 L43,65.5 L40,79"
+        android:strokeColor="#0D000000"
+        android:strokeWidth="8.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,60m-9.5,0a9.5,12 0,1 1,19,0a9.5,12 0,1 1,-19,0z"
+        android:fillColor="#0D000000" />
+    </group>
+    <path
+        android:pathData="M56,45 L64.5,38 L68,27.5 M52,45 L43.5,38 L40,27.5 M57,49 L70.5,44.5 L77.5,36 M51,49 L37.5,44.5 L30.5,36 M57,54 L70.5,57.5 L77.5,67 M51,54 L37.5,57.5 L30.5,67 M56,58 L65,65.5 L68,79 M52,58 L43,65.5 L40,79"
+        android:strokeColor="#FFF4F4F6"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M54,60m-9.5,0a9.5,12 0,1 1,19,0a9.5,12 0,1 1,-19,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="37" android:endX="54" android:endY="72">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.55" android:color="#FFF7F7F9" />
+                <item android:offset="1" android:color="#FFD2D2D8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54,43m-6,0a6,6 0,1 1,12,0a6,6 0,1 1,-12,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="37" android:endX="54" android:endY="72">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.55" android:color="#FFF7F7F9" />
+                <item android:offset="1" android:color="#FFD2D2D8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54,61m-5,0a5,5 0,1 1,10,0a5,5 0,1 1,-10,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="52.3" android:centerY="59" android:gradientRadius="7.8">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.28" android:color="#FF6A6A70" />
+                <item android:offset="0.72" android:color="#FF26262A" />
+                <item android:offset="1" android:color="#FF0B0B0D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M52.4,59.1m-1,0a1,1 0,1 1,2,0a1,1 0,1 1,-2,0z"
+        android:fillColor="#F2FFFFFF" />
+</vector>

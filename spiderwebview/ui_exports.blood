@@ -1,0 +1,82 @@
+namespace spiderwebview
+
+// The interface's C surface. Like a core, an interface is an opaque number, and only one call may use it at a time.
+
+const TOUCH_TAP: u32 = 0
+const TOUCH_HOLD: u32 = 1
+const TOUCH_BACK: u32 = 2
+const TOUCH_FLICK: u32 = 3
+
+@export("spider_ui_new")
+pub fn spider_ui_new() -> u64 {
+    match move std.hot.try_box_new_shared(Ui.new()) {
+        .Ok(h) => h
+        .Err(_) => 0
+    }
+}
+
+@export("spider_ui_free")
+pub fn spider_ui_free(ui: u64) -> i32 {
+    if std.hot.try_box_drop<Ui>(ui) { 0 } else { -1 }
+}
+
+/// Tells the interface something about the browser, see the TELL_ constants.
+@export("spider_ui_tell")
+pub fn spider_ui_tell(ui: u64, what: u32, a: i32, b: i32, message: [u8], now: i64) -> i32 {
+    let done = std.hot.try_with_box_mut<Ui, i32>(ui) { u =>
+        u.tell(what, a, b, message, now)
+        0
+    }
+    done ?? -1
+}
+
+/// A tap or a long press on a spot, or the back button: 1 when back closed something.
+@export("spider_ui_touch")
+pub fn spider_ui_touch(ui: u64, kind: u32, id: u32, now: i64) -> i32 {
+    let done = std.hot.try_with_box_mut<Ui, i32>(ui) { u =>
+        if kind == TOUCH_BACK {
+            if u.back(now) { 1 } else { 0 }
+        } else {
+            match kind {
+                TOUCH_HOLD => u.hold(id, now)
+                TOUCH_FLICK => u.order("flick")
+                _ => u.tap(id, now)
+            }
+            0
+        }
+    }
+    done ?? -1
+}
+
+/// Writes the picture of a screen and answers its length. When that is more than [out] holds, nothing was written.
+@export("spider_ui_scene")
+pub fn spider_ui_scene(ui: u64, screen: u32, now: i64, mut out: [u8]) -> i64 {
+    let made = std.hot.try_with_box_mut<Ui, std.bytes.Bytes>(ui) { u => u.draw(screen, now) }
+    match made {
+        .Some(picture) => {
+            let s = picture.view_of()
+            if s.len() <= out.len() {
+                for i in 0..s.len() { out[i] = s[i] }
+            }
+            s.len().to_i64()
+        }
+        .None => -1
+    }
+}
+
+/// Takes the next order, empty when there is none. One that is longer than [out] stays first in line.
+@export("spider_ui_order")
+pub fn spider_ui_order(ui: u64, mut out: [u8]) -> i64 {
+    let room = out.len()
+    let next = std.hot.try_with_box_mut<Ui, (str, u64)>(ui) { u =>
+        let size: u64 = if u.orders.is_empty() { 0 } else { u.orders[0].len() }
+        if size > room { ("", size) } else { (u.next_order(), size) }
+    }
+    match next {
+        .Some((order, size)) => {
+            for i in 0..order.len() { out[i] = order.byte(i) }
+            size.to_i64()
+        }
+        .None => -1
+    }
+}

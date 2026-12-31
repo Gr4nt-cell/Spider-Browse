@@ -1,0 +1,89 @@
+name: Build Spider Browser
+
+# Builds the signed APK on every push to this branch. It needs four repository secrets
+# (Settings > Secrets and variables > Actions): SPIDER_KEYSTORE_BASE64, SPIDER_STORE_PASSWORD,
+# SPIDER_KEY_ALIAS and SPIDER_KEY_PASSWORD.
+#
+# The Blood core in app/src/main/jniLibs is used as committed. After a change in spiderwebview/,
+# run `spiderwebview/build.sh phone` and commit the new libraries.
+on:
+  push:
+    branches: [spider-browser]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Unpack the signing key
+        env:
+          KEY: ${{ secrets.SPIDER_KEYSTORE_BASE64 }}
+          STORE: ${{ secrets.SPIDER_STORE_PASSWORD }}
+          ALIAS: ${{ secrets.SPIDER_KEY_ALIAS }}
+          PASS: ${{ secrets.SPIDER_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KEY" ] || missing="$missing SPIDER_KEYSTORE_BASE64"
+          [ -n "$STORE" ] || missing="$missing SPIDER_STORE_PASSWORD"
+          [ -n "$ALIAS" ] || missing="$missing SPIDER_KEY_ALIAS"
+          [ -n "$PASS" ] || missing="$missing SPIDER_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error title=Secrets missing::Add these under Settings > Secrets and variables > Actions, then run this again:$missing"
+            exit 1
+          fi
+          printf '%s' "$KEY" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/spider.jks"
+          keytool -list -keystore "$RUNNER_TEMP/spider.jks" -storepass:env STORE -alias "$ALIAS" > /dev/null \
+            || { echo "::error title=Signing key::The key, its password or its alias do not fit together."; exit 1; }
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" > /dev/null
+
+      - name: Build
+        env:
+          SPIDER_KEYSTORE_FILE: ${{ runner.temp }}/spider.jks
+          SPIDER_STORE_PASSWORD: ${{ secrets.SPIDER_STORE_PASSWORD }}
+          SPIDER_KEY_ALIAS: ${{ secrets.SPIDER_KEY_ALIAS }}
+          SPIDER_KEY_PASSWORD: ${{ secrets.SPIDER_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Check the signature
+        # Updates only install over the app when they carry this same certificate.
+        env:
+          CERT: 469cff17b362595e92fb9d252d1967800c6faecdd2ee41d990f77173897ab819
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$apk" | tee certs.txt
+          grep -q "$CERT" certs.txt || { echo "::error title=Signature::This APK was not signed with Spider's own key."; exit 1; }
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          mkdir out && cp "$apk" "out/SpiderBrowser-$version.apk"
+          (cd out && sha256sum *.apk) | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SpiderBrowser
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/spider.jks"

@@ -1,0 +1,102 @@
+namespace spiderwebview
+
+// The C surface the Android side talks to. A core is an opaque number; 0 is "none". Only one call may use a core
+// at a time (the app holds a lock); a call that finds it busy or gone answers -1.
+
+const LIST_FILTERS: u32 = 0
+const LIST_HOSTS: u32 = 1
+const LIST_DANGEROUS: u32 = 2
+
+const TEXT_GENERIC: u32 = 0
+const TEXT_SITE: u32 = 1
+const TEXT_CLEAN_LINK: u32 = 2
+
+const ASK_MAIN: u32 = 1
+const ASK_THIRD: u32 = 2
+/// Only the lists of hosts: used for sound and video, which filters break too easily.
+const ASK_HOSTS_ONLY: u32 = 4
+
+const FOUND_BLOCKED: i32 = 1
+const FOUND_ALLOWED: i32 = 2
+const FOUND_HOST: i32 = 4
+const FOUND_KNOWN: i32 = 8
+
+@export("spider_new")
+pub fn spider_new(low: u32) -> u64 {
+    match move std.hot.try_box_new_shared(Core.new(low != 0)) {
+        .Ok(h) => h
+        .Err(_) => 0
+    }
+}
+
+@export("spider_free")
+pub fn spider_free(core: u64) -> i32 {
+    if std.hot.try_box_drop<Core>(core) { 0 } else { -1 }
+}
+
+/// Adds a list and answers how many rules there are now, or how many hosts for a list of hosts.
+@export("spider_add")
+pub fn spider_add(core: u64, kind: u32, list: [u8]) -> i64 {
+    let count = std.hot.try_with_box_mut<Core, u64>(core) { c =>
+        if kind == LIST_FILTERS { c.add_list(list) }
+        if kind == LIST_HOSTS { c.add_hosts(list) }
+        if kind == LIST_DANGEROUS { c.add_dangerous(list) }
+        if kind == LIST_FILTERS { c.count() } else { c.hosts.len() }
+    }
+    match count {
+        .Some(n) => n.to_i64()
+        .None => -1
+    }
+}
+
+/// Judges one request. The answer is made of the FOUND_ bits; the later checks are skipped once a rule has decided.
+@export("spider_judge")
+pub fn spider_judge(core: u64, kind: u32, flags: u32, address: [u8], page: [u8]) -> i32 {
+    let found = std.hot.try_with_box_mut<Core, i32>(core) { c => c.judge(address, page, kind.to_u8(), flags) }
+    found ?? -1
+}
+
+fn Core.judge(mut c: Core, address: [u8], page: [u8], kind: u8, flags: u32) -> i32 {
+    if flags & ASK_HOSTS_ONLY == 0 {
+        match c.check(address, page, kind, flags & ASK_THIRD != 0, flags & ASK_MAIN != 0) {
+            .Blocked => { return FOUND_BLOCKED }
+            .Allowed => { return FOUND_ALLOWED }
+            .NoRule => {}
+        }
+    }
+    if c.listed_host(address) { return FOUND_HOST }
+    if flags & ASK_HOSTS_ONLY == 0 && c.known_address(address) { return FOUND_KNOWN }
+    0
+}
+
+/// 1 when the address is on the list of dangerous sites.
+@export("spider_dangerous")
+pub fn spider_dangerous(core: u64, address: [u8]) -> i32 {
+    let bad = std.hot.try_with_box_mut<Core, bool>(core) { c => c.dangerous(address) }
+    match bad {
+        .Some(b) => if b { 1 } else { 0 }
+        .None => -1
+    }
+}
+
+/// Writes a text to [out] and answers its length. When that is more than [out] holds, nothing was written.
+@export("spider_text")
+pub fn spider_text(core: u64, kind: u32, input: [u8], mut out: [u8]) -> i64 {
+    let made: Option<std.bytes.Bytes> = if kind == TEXT_CLEAN_LINK {
+        .Some(clean_link(input))
+    } else {
+        std.hot.try_with_box_mut<Core, std.bytes.Bytes>(core) { c =>
+            if kind == TEXT_GENERIC { c.generic_script() } else { c.site_style(input) }
+        }
+    }
+    match made {
+        .Some(text) => {
+            let s = text.view_of()
+            if s.len() <= out.len() {
+                for i in 0..s.len() { out[i] = s[i] }
+            }
+            s.len().to_i64()
+        }
+        .None => -1
+    }
+}

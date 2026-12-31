@@ -1,0 +1,495 @@
+namespace spiderwebview
+
+// What the interface is showing and what happens when someone touches it. The phone tells it about the browser
+// (tell), passes on touches (tap, hold), and carries out the orders it gives (next_order).
+
+const OPEN_NONE: u8 = 0
+const OPEN_SEARCH: u8 = 1
+const OPEN_TABS: u8 = 2
+const OPEN_MENU: u8 = 3
+const OPEN_SHARE: u8 = 4
+const OPEN_PRIVACY: u8 = 5
+/// The sidebar of the desktop look.
+const OPEN_SIDE: u8 = 6
+
+// What the phone tells, see `Ui.tell`.
+const TELL_SIZE: u32 = 1
+const TELL_EDGES: u32 = 2
+const TELL_KEYBOARD: u32 = 3
+const TELL_LOOK: u32 = 4
+const TELL_DOCK: u32 = 5
+const TELL_PAGE: u32 = 6
+const TELL_TABS: u32 = 7
+const TELL_BOOKMARKS: u32 = 8
+const TELL_HISTORY: u32 = 9
+const TELL_PAST: u32 = 10
+const TELL_WEB: u32 = 11
+const TELL_MENU: u32 = 12
+const TELL_CONTROLS: u32 = 13
+const TELL_COUNTS: u32 = 14
+const TELL_CLOCK: u32 = 15
+const TELL_TYPED: u32 = 16
+const TELL_ENTER: u32 = 17
+const TELL_OPEN: u32 = 18
+const TELL_NOTICE: u32 = 19
+const TELL_SWIPE: u32 = 20
+const TELL_START: u32 = 21
+const TELL_COPIED: u32 = 22
+/// The lock on private tabs is open: show them in the tab overview.
+const TELL_UNLOCKED: u32 = 23
+
+const LOOK_DARK: i32 = 1
+const LOOK_PRIVATE: i32 = 2
+const LOOK_CALM: i32 = 4
+const LOOK_TOP: i32 = 8
+/// The person has a photo behind the start page: write on it in white.
+const LOOK_PHOTO: i32 = 16
+/// The page is in desktop mode: the bar becomes the window of Safari on a Mac.
+const LOOK_DESK: i32 = 32
+
+const PAGE_HOME: i32 = 1
+const PAGE_BACK: i32 = 2
+const PAGE_FORWARD: i32 = 4
+const PAGE_SAFE: i32 = 8
+const PAGE_LOADING: i32 = 16
+const PAGE_MARKED: i32 = 32
+const PAGE_READER: i32 = 64
+
+const START_DATE: i32 = 1
+const START_CLOCK: i32 = 2
+const START_SITES: i32 = 4
+const START_OFTEN: i32 = 8
+const START_RECENT: i32 = 16
+
+// Spots that can be touched.
+const AT_SCRIM: u32 = 1
+const AT_MENU: u32 = 2
+const AT_SHIELD: u32 = 3
+const AT_ADDRESS: u32 = 4
+const AT_RELOAD: u32 = 5
+const AT_CANCEL: u32 = 6
+const AT_CLEAR: u32 = 7
+const AT_FIELD: u32 = 8
+const AT_NORMAL: u32 = 9
+const AT_PRIVATE: u32 = 10
+const AT_NEW_TAB: u32 = 11
+const AT_DONE: u32 = 12
+const AT_MORE_TABS: u32 = 13
+const AT_SMALLER: u32 = 14
+const AT_BIGGER: u32 = 15
+const AT_READER: u32 = 16
+const AT_TINT: u32 = 17
+const AT_DETAILS: u32 = 18
+const AT_REPORT: u32 = 19
+const AT_NOTICE: u32 = 20
+const AT_BLANK: u32 = 21
+const AT_COPIED: u32 = 22
+const AT_HISTORY: u32 = 23
+const AT_ADD_SITE: u32 = 24
+const AT_ALL_SITES: u32 = 25
+const AT_LEAVE: u32 = 26
+const AT_SIDE: u32 = 27
+const AT_SEND: u32 = 28
+const AT_PLUS: u32 = 29
+const AT_OVERVIEW: u32 = 30
+const AT_SIDE_ROW: u32 = 40
+const AT_CONTROL: u32 = 100
+const AT_SHARE: u32 = 200
+const AT_ACTION: u32 = 300
+const AT_BOOKMARK: u32 = 1000
+const AT_OFTEN: u32 = 2000
+const AT_RECENT: u32 = 3000
+const AT_HINT: u32 = 4000
+const AT_FILL: u32 = 5000
+const AT_TAB: u32 = 100000
+const AT_CLOSE_TAB: u32 = 500000
+
+struct Leaf { id: u32, title: str, url: str, private: bool }
+struct Action { name: str, label: str, value: str, on: bool }
+
+struct Ui {
+    w: f32
+    h: f32
+    top: f32
+    bottom: f32
+    keyboard: f32
+    look: Look
+    private: bool
+    wall: u32
+    calm: bool
+    at_top: bool
+    desk: bool
+    photo: bool
+    title: str
+    url: str
+    page: i32
+    progress: f32
+    tab: u32
+    blocked_here: i64
+    /// Share of the running download that has arrived, 0 without one.
+    arrived: f32
+    tabs: Vec<Leaf>
+    bookmarks: Vec<Place>
+    history: Vec<Place>
+    often: Vec<Place>
+    past: Vec<str>
+    web_for: str
+    web: Vec<str>
+    actions: Vec<Action>
+    left: Vec<str>
+    right: Vec<str>
+    blocked: i64
+    zoom: i32
+    date: str
+    clock: str
+    start: i32
+    typed: str
+    /// Whether something was typed since the address bar opened, and the edition of the text in the field.
+    touched: bool
+    edition: u16
+    copied: str
+    hints: Vec<Hint>
+    open: u8
+    /// The layer that is drawn: the open one, or the one still fading away.
+    layer: u8
+    private_tabs: bool
+    shown: Glide
+    away: Glide
+    notice: str
+    notice_button: str
+    noticed: Glide
+    swipe: f32
+    beside: u32
+    orders: Vec<str>
+}
+
+fn Ui.new() -> Ui {
+    Ui {
+        w: 360.0, h: 720.0, top: 24.0, bottom: 0.0, keyboard: 0.0, look: Look.of(false, false, 0.24), private: false,
+        wall: 0, calm: false, at_top: false, desk: false, photo: false, title: "", url: "", page: PAGE_HOME, progress: 1.0, tab: 0,
+        blocked_here: 0, arrived: 0.0, tabs: [], bookmarks: [], history: [], often: [], past: [], web_for: "", web: [], actions: [],
+        left: ["back", "forward"], right: ["home", "tabs"], blocked: 0, zoom: 100, date: "", clock: "",
+        start: 31, typed: "", touched: false, edition: 0, copied: "", hints: [], open: OPEN_NONE, layer: OPEN_NONE,
+        private_tabs: false, shown: still(0.0), away: still(0.0), notice: "", notice_button: "",
+        noticed: still(0.0), swipe: 0.0, beside: 0, orders: [],
+    }
+}
+
+fn Ui.home(u: Ui) -> bool { u.page & PAGE_HOME != 0 }
+
+/// The rows of a message: fields end with byte 31, rows with byte 30.
+fn table(message: [u8]) -> Vec<Vec<str>> {
+    let rows: Vec<Vec<str>> = []
+    let row: Vec<str> = []
+    let from: u64 = 0
+    for i in 0..message.len() {
+        if message[i] == 31 || message[i] == 30 {
+            row.push(std.text.from_utf8_lossy(message[from..i]))
+            from = i + 1
+            if message[i] == 30 { rows.push(std.mem.take(mut row)) }
+        }
+    }
+    rows
+}
+
+fn field(row: Vec<str>, n: u64) -> str { if n < row.len() { row[n].clone() } else { "" } }
+fn number(s: str) -> i64 { std.num.parse_i64(s) ?? 0 }
+
+fn places(message: [u8]) -> Vec<Place> {
+    let out: Vec<Place> = []
+    for row in table(message) { out.push(Place { title: field(row, 0), url: field(row, 1), time: number(field(row, 2)) }) }
+    out
+}
+
+fn words(message: [u8]) -> Vec<str> {
+    let out: Vec<str> = []
+    for row in table(message) { out.push(field(row, 0)) }
+    out
+}
+
+fn Ui.pace(u: Ui, ms: i64) -> i64 { if u.calm { 0 } else { ms } }
+
+fn Ui.tell(mut u: Ui, what: u32, a: i32, b: i32, message: [u8], now: i64) {
+    if what == TELL_SIZE {
+        u.w = a.to_f32() / 16.0
+        u.h = b.to_f32() / 16.0
+    } else if what == TELL_EDGES {
+        u.top = a.to_f32() / 16.0
+        u.bottom = b.to_f32() / 16.0
+    } else if what == TELL_KEYBOARD {
+        u.keyboard = a.to_f32() / 16.0
+    } else if what == TELL_LOOK {
+        u.private = a & LOOK_PRIVATE != 0
+        u.calm = a & LOOK_CALM != 0
+        u.at_top = a & LOOK_TOP != 0
+        u.desk = a & LOOK_DESK != 0
+        u.photo = a & LOOK_PHOTO != 0
+        u.wall = (b & 255).cast_unsigned()
+        u.look = Look.of(a & LOOK_DARK != 0, u.private, (b >> 8).to_f32() / 100.0)
+    } else if what == TELL_DOCK {
+        u.away = u.away.turn(if a & 1 != 0 { 1.0 } else { 0.0 }, now, u.pace(260))
+        u.arrived = b.to_f32() / 1000.0
+    } else if what == TELL_PAGE {
+        for row in table(message) {
+            u.title = field(row, 0)
+            u.url = field(row, 1)
+            u.tab = number(field(row, 2)).to_u32()
+            u.blocked_here = number(field(row, 3))
+        }
+        u.page = a
+        u.progress = b.to_f32() / 1000.0
+    } else if what == TELL_TABS {
+        u.tabs.clear()
+        for row in table(message) {
+            u.tabs.push(Leaf { id: number(field(row, 0)).to_u32(), title: field(row, 1), url: field(row, 2), private: field(row, 3) == "1" })
+        }
+    } else if what == TELL_BOOKMARKS {
+        u.bookmarks = places(message)
+        u.suggest()
+    } else if what == TELL_HISTORY {
+        u.history = places(message)
+        u.often = often_visited(u.history, now, 4)
+        u.suggest()
+    } else if what == TELL_PAST {
+        u.past = words(message)
+        u.suggest()
+    } else if what == TELL_WEB {
+        let rows = words(message)
+        u.web_for = if rows.is_empty() { "" } else { rows[0].clone() }
+        u.web.clear()
+        for i in 1..rows.len() { u.web.push(rows[i].clone()) }
+        u.suggest()
+    } else if what == TELL_MENU {
+        u.actions.clear()
+        for row in table(message) {
+            u.actions.push(Action { name: field(row, 0), label: field(row, 1), value: field(row, 2), on: field(row, 3) == "1" })
+        }
+        u.zoom = a
+    } else if what == TELL_CONTROLS {
+        u.left.clear()
+        u.right.clear()
+        for name in words(message) {
+            if name == "back" || name == "forward" { u.left.push(name.clone()) } else { u.right.push(name.clone()) }
+        }
+    } else if what == TELL_COUNTS {
+        u.blocked = a.to_i64()
+    } else if what == TELL_CLOCK {
+        for row in table(message) {
+            u.date = field(row, 0)
+            u.clock = field(row, 1)
+        }
+    } else if what == TELL_TYPED {
+        u.typed = std.text.from_utf8_lossy(message)
+        u.touched = !u.typed.is_empty()
+        u.suggest()
+    } else if what == TELL_ENTER {
+        u.go(u.typed.clone(), now)
+    } else if what == TELL_OPEN {
+        u.show(a.to_u8(), now)
+    } else if what == TELL_NOTICE {
+        for row in table(message) {
+            u.notice = field(row, 0)
+            u.notice_button = field(row, 1)
+        }
+        u.noticed = u.noticed.turn(if a != 0 { 1.0 } else { 0.0 }, now, u.pace(300))
+    } else if what == TELL_SWIPE {
+        u.swipe = a.to_f32() / 16.0
+        u.beside = b.cast_unsigned()
+    } else if what == TELL_START {
+        u.start = a
+    } else if what == TELL_COPIED {
+        u.copied = std.text.from_utf8_lossy(message)
+    } else if what == TELL_UNLOCKED {
+        u.private_tabs = true
+    }
+}
+
+/// What the address bar shows as typed: nothing until something is, although the address stands in it, selected.
+fn Ui.asked(u: Ui) -> str { if u.touched { u.typed.clone() } else { "" } }
+
+fn Ui.suggest(mut u: Ui) {
+    if u.open != OPEN_SEARCH { return }
+    let q = u.asked()
+    let none: Vec<Place> = []
+    let unsaid: Vec<str> = []
+    let same = low(q.trim()) == low(u.web_for.trim())
+    // Until the search engine has answered for the new words, its last answers stay if they still fit.
+    let web: Vec<str> = []
+    if !u.private && !q.trim().is_empty() {
+        for i in 0..u.web.len() {
+            if same || low(u.web[i]).contains(low(q.trim())) { web.push(u.web[i].clone()) }
+        }
+    }
+    u.hints = if u.private {
+        hints_for(q, unsaid, u.bookmarks, none, web, 6)
+    } else {
+        hints_for(q, u.past, u.bookmarks, u.history, web, 7)
+    }
+}
+
+fn Ui.order(mut u: Ui, move what: str) { u.orders.push(what) }
+
+fn Ui.show(mut u: Ui, layer: u8, now: i64) {
+    if u.open == layer { return }
+    u.open = layer
+    if layer == OPEN_NONE {
+        u.shown = u.shown.turn(0.0, now, u.pace(200))
+    } else {
+        if u.layer != layer || u.shown.to < 1.0 {
+            u.layer = layer
+            u.shown = still(0.0).turn(1.0, now, u.pace(340))
+        }
+        if layer == OPEN_SEARCH {
+            u.typed = u.url.clone()
+            u.touched = false
+            u.edition = (u.edition % 60000) + 1
+            u.suggest()
+        }
+        if layer == OPEN_TABS { u.private_tabs = u.private }
+    }
+    u.order("open\x1f$layer")
+}
+
+fn Ui.go(mut u: Ui, move what: str, now: i64) {
+    u.show(OPEN_NONE, now)
+    if what.trim().is_empty() { return }
+    let address = read_address(what)
+    if address.is_empty() { u.order("search\x1f${what.trim()}") } else { u.order("go\x1f$address") }
+}
+
+/// Back: closes what is open. False when there was nothing to close.
+fn Ui.back(mut u: Ui, now: i64) -> bool {
+    if u.open == OPEN_NONE { return false }
+    u.show(OPEN_NONE, now)
+    true
+}
+
+fn Ui.type_out(mut u: Ui, move text: str) {
+    u.typed = text
+    u.touched = !u.typed.is_empty()
+    u.edition = (u.edition % 60000) + 1
+    u.suggest()
+}
+
+fn at(id: u32, base: u32, count: u64) -> u64 {
+    if id >= base && (id - base).to_u64() < count { (id - base).to_u64() } else { MISS }
+}
+
+fn Ui.tap(mut u: Ui, id: u32, now: i64) {
+    if id == AT_SCRIM || id == AT_CANCEL || id == AT_DONE { return u.show(OPEN_NONE, now) }
+    if id == AT_ADDRESS { return u.show(OPEN_SEARCH, now) }
+    if id == AT_LEAVE { u.show(OPEN_NONE, now); return u.order("do\x1fdesktop") }
+    if id == AT_SIDE { return u.show(if u.open == OPEN_SIDE { OPEN_NONE } else { OPEN_SIDE }, now) }
+    if id == AT_SEND { return u.show(OPEN_SHARE, now) }
+    if id == AT_PLUS { return u.order(if u.private { "do\x1fprivate" } else { "do\x1fnewtab" }) }
+    if id == AT_OVERVIEW { return u.show(OPEN_TABS, now) }
+    if id >= AT_SIDE_ROW && id < AT_SIDE_ROW + 6 {
+        if id == AT_SIDE_ROW { return u.show(OPEN_TABS, now) }
+        u.show(OPEN_NONE, now)
+        return u.order(match id - AT_SIDE_ROW {
+            1 => "do\x1fprivate"
+            2 => "do\x1fhome"
+            3 => "bookmarks"
+            4 => "do\x1fhistory"
+            _ => "do\x1fdownload"
+        })
+    }
+    if id == AT_MENU { return u.show(OPEN_MENU, now) }
+    if id == AT_SHIELD || id == AT_DETAILS { return u.show(OPEN_PRIVACY, now) }
+    if id == AT_RELOAD { return u.order(if u.page & PAGE_LOADING != 0 { "stop" } else { "reload" }) }
+    if id == AT_CLEAR { return u.type_out("") }
+    if id == AT_NORMAL { u.private_tabs = false; return }
+    if id == AT_PRIVATE { return u.order("unlock") }
+    if id == AT_NEW_TAB {
+        let which = if u.private_tabs { "private" } else { "newtab" }
+        u.show(OPEN_NONE, now)
+        return u.order("do\x1f$which")
+    }
+    if id == AT_MORE_TABS { u.show(OPEN_NONE, now); return u.order("tabs") }
+    if id == AT_SMALLER { return u.order("zoom\x1f${std.num.max(u.zoom - 10, 50)}") }
+    if id == AT_BIGGER { return u.order("zoom\x1f${std.num.min(u.zoom + 10, 200)}") }
+    if id == AT_READER { u.show(OPEN_NONE, now); return u.order("do\x1freader") }
+    if id == AT_TINT { return u.order("theme") }
+    if id == AT_REPORT { u.show(OPEN_NONE, now); return u.order("report") }
+    if id == AT_NOTICE { return u.order("notice") }
+    if id == AT_COPIED { return u.go(u.copied.clone(), now) }
+    if id == AT_HISTORY { return u.order("do\x1fhistory") }
+    if id == AT_ADD_SITE { return u.order("add") }
+    if id == AT_ALL_SITES { return u.order("bookmarks") }
+    let n = at(id, AT_CONTROL, u.right.len() + 2)
+    if n != MISS { return u.control(n, now) }
+    n = at(id, AT_SHARE, 4)
+    if n != MISS {
+        u.show(OPEN_NONE, now)
+        return u.order(match n { 0 => "copy", 1 => "do\x1fbookmark", 2 => "do\x1fshare", _ => "do\x1fprint" })
+    }
+    n = at(id, AT_ACTION, u.actions.len())
+    if n != MISS {
+        let name = u.actions[n].name.clone()
+        if name == "tabs" { return u.show(OPEN_TABS, now) }
+        if name == "share" && !u.home() { return u.show(OPEN_SHARE, now) }
+        u.show(OPEN_NONE, now)
+        return u.order("do\x1f$name")
+    }
+    n = at(id, AT_BOOKMARK, u.bookmarks.len())
+    if n != MISS { u.show(OPEN_NONE, now); return u.order("go\x1f${u.bookmarks[n].url}") }
+    n = at(id, AT_OFTEN, u.often.len())
+    if n != MISS { return u.order("go\x1f${u.often[n].url}") }
+    n = at(id, AT_RECENT, u.history.len())
+    if n != MISS { return u.order("go\x1f${u.history[n].url}") }
+    n = at(id, AT_HINT, u.hints.len())
+    if n != MISS {
+        let hint = u.hints[n].target.clone()
+        if u.hints[n].kind == HINT_BOOKMARK || u.hints[n].kind == HINT_HISTORY {
+            u.show(OPEN_NONE, now)
+            return u.order("go\x1f$hint")
+        }
+        return u.go(hint, now)
+    }
+    n = at(id, AT_FILL, u.hints.len())
+    if n != MISS {
+        if u.hints[n].kind == HINT_PAST { return u.order("forget\x1f${u.hints[n].title}") }
+        return u.type_out(u.hints[n].target.clone())
+    }
+    if id >= AT_CLOSE_TAB { return u.order("close\x1f${id - AT_CLOSE_TAB}") }
+    if id >= AT_TAB {
+        u.show(OPEN_NONE, now)
+        return u.order("tab\x1f${id - AT_TAB}")
+    }
+}
+
+/// The controls beside the address: 0 and 1 are back and forward, then the ones on the right.
+fn Ui.control_at(u: Ui, n: u64) -> str {
+    if n == 0 { "back" } else if n == 1 { "forward" } else { u.right[n - 2].clone() }
+}
+
+fn Ui.control(mut u: Ui, n: u64, now: i64) {
+    let name = u.control_at(n)
+    match name {
+        "tabs" => u.show(OPEN_TABS, now)
+        "share" => { if u.home() { u.order("do\x1fshare") } else { u.show(OPEN_SHARE, now) } }
+        "theme" => u.order("theme")
+        "back" | "forward" => u.order(name)
+        _ => u.order("do\x1f$name")
+    }
+}
+
+fn Ui.hold(mut u: Ui, id: u32, now: i64) {
+    if id == AT_ADDRESS && !u.url.is_empty() { return u.order("copy") }
+    if id == AT_MENU { return u.order("do\x1fsettings") }
+    if id == AT_BLANK { return u.order("wallpaper") }
+    let n = at(id, AT_CONTROL, u.right.len() + 2)
+    if n != MISS {
+        let name = u.control_at(n)
+        if name == "tabs" { return u.order("fresh") }
+        if name == "newtab" { return u.order("do\x1fprivate") }
+        if name == "bookmark" { return u.order("bookmarks") }
+        if name == "theme" { return u.order("looks") }
+        return
+    }
+    n = at(id, AT_BOOKMARK, u.bookmarks.len())
+    if n != MISS { return u.order("edit\x1f${u.bookmarks[n].url}") }
+    if id >= AT_TAB && id < AT_CLOSE_TAB { u.show(OPEN_NONE, now); return u.order("tabs") }
+}
+
+fn Ui.next_order(mut u: Ui) -> str { if u.orders.is_empty() { "" } else { u.orders.remove(0) ?? "" } }

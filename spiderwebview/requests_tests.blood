@@ -1,0 +1,102 @@
+namespace spiderwebview
+
+fn core_with(list: str) -> Core {
+    let c = Core.new(false)
+    c.add_list(list)
+    c
+}
+
+/// 0 = no rule, 1 = blocked, 2 = allowed.
+fn verdict(list: str, url: str, page: str, kind: u8) -> u8 {
+    let c = core_with(list)
+    match c.check(url, page, kind, false, false) {
+        .NoRule => 0
+        .Blocked => 1
+        .Allowed => 2
+    }
+}
+
+test "host rules" {
+    let l = "! comment\n[Adblock Plus 2.0]\n||ads.example^\n"
+    assert verdict(l, "https://ads.example/x.js", "news.test", T_SCRIPT) == 1
+    assert verdict(l, "https://cdn.ads.example:8080/x.js", "news.test", T_SCRIPT) == 1
+    assert verdict(l, "https://ADS.Example", "news.test", 0) == 1
+    assert verdict(l, "https://badads.example/x.js", "news.test", T_SCRIPT) == 0
+    assert verdict(l, "https://ads.example.org/x.js", "news.test", T_SCRIPT) == 0
+    assert verdict(l, "https://news.test/?u=ads.example/", "news.test", T_SCRIPT) == 0
+}
+
+test "wildcards, anchors and separators" {
+    assert verdict("/banner/*/img^", "https://a.test/banner/foo/img?x", "a.test", T_IMAGE) == 1
+    assert verdict("/banner/*/img^", "https://a.test/banner/foo/img", "a.test", T_IMAGE) == 1
+    assert verdict("/banner/*/img^", "https://a.test/banner/img", "a.test", T_IMAGE) == 0
+    assert verdict("|https://ad.", "https://ad.test/", "a.test", 0) == 1
+    assert verdict("|https://ad.", "https://x.test/?https://ad.", "a.test", 0) == 0
+    assert verdict("swf|", "https://a.test/annoying.swf", "a.test", 0) == 1
+    assert verdict("swf|", "https://a.test/swf/index.html", "a.test", 0) == 0
+    assert verdict("||a.test/*.gif|", "https://a.test/one.gif/two.gif", "a.test", 0) == 1
+    assert verdict("||a.test/*.gif|", "https://a.test/one.gif/two.png", "a.test", 0) == 0
+    assert verdict("*", "https://a.test/", "a.test", 0) == 0
+}
+
+test "options" {
+    assert verdict("||t.test^$$third-party", "https://t.test/a", "t.test", 0) == 0
+    assert verdict("||t.test^$$third-party", "https://t.test/a", "u.test", 0) == 1
+    assert verdict("||t.test^$$~third-party", "https://t.test/a", "u.test", 0) == 0
+    assert verdict("||t.test^$$script,image", "https://t.test/a", "u.test", T_IMAGE) == 1
+    assert verdict("||t.test^$$script,image", "https://t.test/a", "u.test", T_FONT) == 0
+    assert verdict("||t.test^$$~script", "https://t.test/a", "u.test", T_SCRIPT) == 0
+    assert verdict("||t.test^$$popup", "https://t.test/a", "u.test", 0) == 0
+    assert verdict("-ad-$$domain=u.test|~v.u.test", "https://x.test/-ad-", "w.u.test", 0) == 1
+    assert verdict("-ad-$$domain=u.test|~v.u.test", "https://x.test/-ad-", "v.u.test", 0) == 0
+    assert verdict("-ad-$$domain=u.test|~v.u.test", "https://x.test/-ad-", "xu.test", 0) == 0
+    assert verdict("*$$image,domain=u.test", "https://x.test/p", "u.test", T_IMAGE) == 1
+    assert verdict("*$$image,domain=u.test", "https://x.test/p", "o.test", T_IMAGE) == 0
+}
+
+test "exceptions and important rules" {
+    assert verdict("||t.test^\n@@||t.test/ok^", "https://t.test/ok/1", "u.test", 0) == 2
+    assert verdict("||t.test^\n@@||t.test/ok^", "https://t.test/no/1", "u.test", 0) == 1
+    assert verdict("||t.test^$$important\n@@||t.test/ok^", "https://t.test/ok/1", "u.test", 0) == 1
+    assert verdict("||t.test^\n@@||u.test^$$document", "https://t.test/1", "www.u.test", 0) == 0
+    assert verdict("||t.test^\n@@||u.test^$$elemhide", "https://t.test/1", "www.u.test", 0) == 1
+}
+
+test "regular expressions" {
+    let l = r"/^https?:\/\/[a-z]{8,15}\.top\/[0-9]+\.js$/$script"
+    assert verdict(l, "https://qwertyuiop.top/123.js", "a.test", T_SCRIPT) == 1
+    assert verdict(l, "https://qwerty.top/123.js", "a.test", T_SCRIPT) == 0
+    assert verdict("/(unclosed/$$script", "https://a.test/unclosed", "a.test", T_SCRIPT) == 0
+}
+
+test "a page being opened ignores rules for its parts" {
+    let c = core_with("||t.test^$$script\n||bad.test^")
+    assert c.check("https://t.test/", "", 0, true, true) is .NoRule
+    assert c.check("https://bad.test/", "", 0, true, true) is .Blocked
+}
+
+test "lists of hosts" {
+    let c = Core.new(false)
+    c.add_hosts("# hosts\n127.0.0.1 localhost\n0.0.0.0 ads.example.com # note\n0.0.0.0\ttrack.test\n||yo.test^\nplain.test\n")
+    assert c.listed_host("https://ads.example.com/")
+    assert c.listed_host("https://user@www.a.ads.example.com:81/x")
+    assert c.listed_host("http://track.test")
+    assert c.listed_host("http://yo.test/a")
+    assert c.listed_host("http://plain.test/a")
+    assert !c.listed_host("http://example.com/")
+    assert !c.listed_host("http://localhost/")
+    assert !c.dangerous("http://plain.test/a")
+    c.add_dangerous("||evil.test^\n||evil.test/path\n")
+    assert c.dangerous("https://www.evil.test/")
+}
+
+test "well-known advertising addresses" {
+    let c = Core.new(false)
+    assert c.known_address("https://a.test/ads/1")
+    assert c.known_address("https://a.test/ads")
+    assert c.known_address("https://stats.g.DoubleClick.net/x")
+    assert c.known_address("https://a.test/x.gif?utm_source=1")
+    assert !c.known_address("https://a.test/adsense-guide")
+    assert !c.known_address("https://a.test/uploads/picture.png")
+    assert c.words.len() == KNOWN.len()
+}

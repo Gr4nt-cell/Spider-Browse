@@ -1,0 +1,107 @@
+namespace spiderwebview
+
+test "touching the bar opens search, typing suggests, a tap goes there" {
+    let u = Ui.new()
+    u.tell(TELL_BOOKMARKS, 0, 0, std.bytes.of_str("Wikipedia\x1fhttps://en.wikipedia.org/\x1f0\x1f\x1e"), 0)
+    u.tap(AT_ADDRESS, 0)
+    assert u.open == OPEN_SEARCH
+    assert u.next_order() == "open\x1f1"
+    u.tell(TELL_TYPED, 0, 0, std.bytes.of_str("wiki"), 10)
+    assert !u.hints.is_empty()
+    assert u.hints[0].kind == HINT_BOOKMARK || u.hints[u.hints.len() - 1].kind == HINT_BOOKMARK
+    u.tell(TELL_TYPED, 0, 0, std.bytes.of_str("example.org"), 20)
+    u.tell(TELL_ENTER, 0, 0, std.bytes.of_str(""), 30)
+    assert u.open == OPEN_NONE
+    assert u.next_order() == "open\x1f0"
+    assert u.next_order() == "go\x1fhttps://example.org"
+    assert u.next_order() == ""
+}
+
+test "words go to the search engine" {
+    let u = Ui.new()
+    u.tap(AT_ADDRESS, 0)
+    u.tell(TELL_TYPED, 0, 0, std.bytes.of_str("best jollof rice"), 0)
+    u.tell(TELL_ENTER, 0, 0, std.bytes.of_str(""), 0)
+    let last = ""
+    while !u.orders.is_empty() { last = u.next_order() }
+    assert last == "search\x1fbest jollof rice"
+}
+
+test "back closes one thing and then leaves back to the page" {
+    let u = Ui.new()
+    u.tap(AT_MENU, 0)
+    assert u.open == OPEN_MENU
+    assert u.back(400)
+    assert u.moving(410)
+    assert !u.moving(900)
+    assert !u.back(900)
+}
+
+test "private words are not looked up and private tabs need the lock" {
+    let u = Ui.new()
+    u.tell(TELL_LOOK, LOOK_PRIVATE, 24 << 8, std.bytes.of_str(""), 0)
+    u.tell(TELL_PAST, 0, 0, std.bytes.of_str("secret plan\x1f\x1e"), 0)
+    u.tell(TELL_HISTORY, 0, 0, std.bytes.of_str("Secret\x1fhttps://secret.example/\x1f5\x1f\x1e"), 0)
+    u.tap(AT_ADDRESS, 0)
+    u.tell(TELL_TYPED, 0, 0, std.bytes.of_str("secret"), 0)
+    for i in 0..u.hints.len() { assert u.hints[i].kind != HINT_PAST && u.hints[i].kind != HINT_HISTORY }
+    let n = Ui.new()
+    n.tap(AT_PRIVATE, 0)
+    assert !n.private_tabs
+    assert n.next_order() == "unlock"
+    n.tell(TELL_UNLOCKED, 0, 0, std.bytes.of_str(""), 0)
+    assert n.private_tabs
+}
+
+/// Walks a picture and fails when a node runs past the end or a group stays open.
+fn whole(picture: std.bytes.Bytes) -> bool {
+    let b = picture.view_of()
+    let i: u64 = 1
+    let deep: i64 = 0
+    while i < b.len() {
+        if i + 48 > b.len() { return false }
+        let k = b[i]
+        if k == NODE_GROUP || k == NODE_SCROLL { deep += 1 }
+        if k == NODE_END { deep -= 1 }
+        if deep < 0 { return false }
+        let text = b[i + 42].to_u64() + b[i + 43].to_u64() * 256
+        let label = b[i + 44].to_u64() + b[i + 45].to_u64() * 256
+        i += 48 + text + label
+    }
+    i == b.len() && deep == 0
+}
+
+test "every screen is a whole picture at many sizes" {
+    let u = Ui.new()
+    u.tell(TELL_TABS, 0, 0, std.bytes.of_str("1\x1fHome\x1f\x1f0\x1f\x1e2\x1fÉté à Paris\x1fhttps://paris.example/\x1f0\x1f\x1e3\x1fP\x1fhttps://p.example/\x1f1\x1f\x1e"), 0)
+    u.tell(TELL_BOOKMARKS, 0, 0, std.bytes.of_str("Été\x1fhttps://a.example/\x1f0\x1f\x1e\x1fhttps://b.example/\x1f0\x1f\x1e"), 0)
+    u.tell(TELL_HISTORY, 0, 0, std.bytes.of_str("A\x1fhttps://a.example/\x1f5\x1f\x1eA\x1fhttps://a.example/\x1f6\x1f\x1e"), 0)
+    u.tell(TELL_MENU, 100, 0, std.bytes.of_str("find\x1fFind\x1f\x1f0\x1f\x1etabs\x1fTabs\x1f3\x1f0\x1f\x1e"), 0)
+    u.tell(TELL_COPIED, 0, 0, std.bytes.of_str("https://copied.example/x"), 0)
+    let sizes: Vec<i32> = [240, 360, 412, 900, 1280]
+    for n in 0..sizes.len() {
+        u.tell(TELL_SIZE, sizes[n] * 16, 700 * 16, std.bytes.of_str(""), 0)
+        for desk in 0..2 { for layer in 0..7 {
+            u.tell(TELL_LOOK, desk.to_i32() * (LOOK_DESK | LOOK_TOP), 24 << 8, std.bytes.of_str(""), 0)
+            u.show(layer.to_u8(), 1000)
+            for screen in 0..4 {
+                for step in 0..5 { assert whole(u.draw(screen.to_u32(), 1000 + step.to_i64() * 90)) }
+            }
+        } }
+        u.show(OPEN_NONE, 6000)
+    }
+}
+
+test "the desktop window's lights and sidebar do what they say" {
+    let u = Ui.new()
+    u.tell(TELL_BOOKMARKS, 0, 0, std.bytes.of_str("A\x1fhttps://a.example/\x1f0\x1f\x1e"), 0)
+    u.tap(AT_LEAVE, 0)
+    assert u.next_order() == "do\x1fdesktop"
+    u.tap(AT_SIDE, 0)
+    assert u.open == OPEN_SIDE
+    u.tap(AT_BOOKMARK, 400)
+    assert u.open == OPEN_NONE
+    let last = ""
+    while !u.orders.is_empty() { last = u.next_order() }
+    assert last == "go\x1fhttps://a.example/"
+}

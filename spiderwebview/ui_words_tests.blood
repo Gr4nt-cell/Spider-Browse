@@ -1,0 +1,55 @@
+namespace spiderwebview
+
+test "reading the address bar" {
+    assert read_address("github.com") == "https://github.com"
+    assert read_address("  GitHub.com/a b") == ""
+    assert read_address("http://news.test/x") == "https://news.test/x"
+    assert read_address("HTTPS://News.test") == "https://News.test"
+    assert read_address("192.168.1.1:8080/a") == "http://192.168.1.1:8080/a"
+    assert read_address("http://localhost:3000") == "http://localhost:3000"
+    assert read_address("http://10.0.0.2/x") == "http://10.0.0.2/x"
+    assert read_address("1.5.2") == "https://1.5.2"
+    assert read_address("what is 3.14") == ""
+    assert read_address("about:blank") == "about:blank"
+    assert read_address("hello") == ""
+    assert read_address("wait...") == ""
+    assert read_address("") == ""
+}
+
+test "sites" {
+    assert place_site("https://user:pw@www.News.test:80/a?b") == "news.test"
+    assert place_site("https://m.youtube.com/watch") == "youtube.com"
+    assert place_site("nothing") == ""
+    assert short_address("https://www.news.test/") == "news.test"
+}
+
+fn place(title: str, url: str, time: i64) -> Place { Place { title: title.clone(), url: url.clone(), time } }
+
+test "suggestions put past searches, bookmarks and history before the web" {
+    let past: Vec<str> = ["glass", "blood lang", "News today"]
+    let marks: Vec<Place> = [place("News", "https://news.test/", 0)]
+    let been: Vec<Place> = [place("News again", "https://news.test", 0), place("Old news", "https://old.test/", 0)]
+    let web: Vec<str> = ["news today", "news live", "news africa", "newsletter"]
+    let h = hints_for("NEWS", past, marks, been, web, 6)
+    assert h.len() == 6
+    assert h[0].title == "News today"
+    assert h[1].kind == HINT_BOOKMARK
+    assert h[2].target == "https://old.test/"
+    assert h[3].title == "news live"
+    assert h[5].title == "newsletter"
+    assert hints_for("", past, marks, been, web, 6).len() == 3
+    assert hints_for("l", past, marks, been, [], 6).len() == 0
+}
+
+test "often visited sites leave out searches and old visits" {
+    let now: i64 = 2000000000
+    let been: Vec<Place> = [
+        place("a", "https://a.test/1", now), place("s", "https://www.google.com/search?q=1", now),
+        place("b", "https://b.test/1", now), place("b", "https://www.b.test/2", now - 5),
+        place("c", "https://c.test/", now - WEEK_MS - 1),
+    ]
+    let o = often_visited(been, now, 4)
+    assert o.len() == 2
+    assert o[0].title == "b.test"
+    assert o[1].url == "https://a.test/1"
+}

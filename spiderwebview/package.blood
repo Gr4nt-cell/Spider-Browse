@@ -1,0 +1,6 @@
+Package {
+    name: "spiderwebview"
+    version: "2.0.0"
+    deps: [Dep { name: "regex", source: .Blood }]
+    ffi: Ffi { symbols: ["spider_*"] }
+}

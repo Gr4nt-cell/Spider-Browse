@@ -1,0 +1,2169 @@
+Custom list
+User-Agent
+Mozilla/5.0 SpiderBrowser/1.0.0
+If-Modified-Since
+EEE, dd MMM yyyy HH:mm:ss 'GMT'
+Sec-Fetch-Dest
+Ads
+Trackers
+uBlock Filters
+uBlock Privacy
+uBlock Badware Risks
+Security
+uBlock Unbreak
+Fixes
+uBlock Quick Fixes
+AdGuard Base
+AdGuard Tracking
+AdGuard Mobile Ads
+Mobile Ads
+Mozilla/5.0 SpiderBrowser
+MM-dd HH:mm:ss.SSS
+Crash
+uncaught exception in thread \n
+App
+start ·   · Android  ()
+Spider/
+ (code ) · updated 
+Device
+Android
+ · API  · patch 
+ROM build
+ABIs
+ · 64-bit:  · 32-bit: 
+Page size
+ MB total ·  MB free
+Free storage
+Perf tier
+Renderer recoveries
+Web engine
+Locale
+Video download
+Engine version
+Engine problem
+none recorded
+Native lib dir
+Engine executables
+Engine folder
+present ( KB)
+Package 
+ files · usr/lib has  entries
+yt-dlp folder
+TIMEOUT: no answer from the engine within 20 s
+skipped (video download is off)
+\n--- Engine test ---\n
+\n--- Events (newest last) ---\n
+Spider log
+M, a, 0 1,0 ,0 a, 0 1,0 ,0z
+M, h a, 0 0 1 , v a, 0 0 1 , h a, 0 0 1 , v a, 0 0 1 ,z
+Download
+Refresh
+Visibility
+Shield
+Movie
+Search
+Delete
+Copy
+Pause
+Pip
+Ellipsis
+Close
+Bolt
+Share
+Speaker
+Add
+Remove
+Gear
+LLL
+History
+Info
+Exclaim
+Desktop
+Moon
+Sleep
+Check
+Article
+Gauge
+Palette
+Globe
+House
+Repeat
+Lock
+Photo
+Quality4K
+Fullscreen
+Folder
+Caption
+Bookmark
+Incognito
+Cookie
+Screenshot
+Tabs
+Swipe
+Disc
+Crop
+Package
+Video
+Doc
+Sheet
+Slides
+Present
+Archive
+Code
+Book
+Shuffle
+Link
+Edit
+Favorite
+Referer
+Couldn't play this audio file
+Spider Player
+YouTube Audio
+Local Audio
+Audio Stream
+Previous
+Play
+Next
+Spider Player set as default audio player
+Audio
+Share audio
+Close audio player
+NOW PLAYING
+Remove from Favorites
+Add to Favorites
+Back s
+Forward s
+Repeat 1
+Queue
+Playback speed
+Step ±0.25x · 
+Decrease speed
+Increase speed
+Sleep timer
+Pauses in  min
+Off
+Up next
+ audio tracks
+Spider Browser
+Media Playback
+Shown while Spider Browser is playing media in the background
+ - YouTube Music
+Live
+Playing
+Paused
+Private tab
+New tab
+Website dialog
+Downloads
+Find in page
+Home
+Desktop site
+Dark mode
+Reader mode
+Read aloud
+Passwords
+Print / PDF
+Split screen
+Add to home screen
+Hide distracting items
+Long screenshot
+Settings
+Google
+Brave
+Bing
+Startpage
+Ecosia
+Yahoo
+Spider is now your default browser
+Toolbar can hold only  icons. Remove one first.
+Toolbar reset
+Wikipedia
+Reddit
+Tab closed
+Dark mode on for 
+Dark mode off for 
+Hidden item
+Open a webpage first to hide items
+Not available on this protected site
+  hidden on 
+Item restored · hold Undo to reset all
+Item restored
+Restored  hidden  on 
+All hidden items restored
+Filled login for 
+Filled username for 
+Filled password for 
+Tap a login field first, then fill
+Autofill password
+Unlock Passwords
+Authenticate to pick a saved login
+Strong password
+Password updated in vault
+Password saved to encrypted vault
+Could not save password
+Won't save passwords for 
+Cache-Control
+Pragma
+Sec-CH-Prefers-Color-Scheme
+Accept-Language
+Dark websites on (auto)
+Dark websites off
+Tab limit reached · close a tab first
+Website language set · applies to pages you open next
+Closed  tabs · pinned kept
+All tabs closed
+Closed  tabs
+Added   to 
+Removed   from group
+Pinned  
+Unpinned  
+No web links to share
+Tab name reset
+Tab renamed
+Tab duplicated
+Tab pinned
+Tab unpinned
+Group 
+Grouped  tabs by domain
+No matching domains to group
+No duplicate tabs found
+Merged  duplicate 
+Tab restored
+Recently closed cleared
+No web tabs to save
+Session 
+Saved "" ( tabs)
+Restored "" ( tabs)
+Sec-GPC
+Save-Data
+Blocked
+Blocked by the adult-content filter · 
+Not verified
+Adult filter on
+Adult filter off
+Turn off the adult filter
+This site can't be allowed
+Allow 
+Allowed sites cleared
+Clear allowed sites
+Open private tabs
+Private tab lock on
+Private tab lock off
+Turn off the private tab lock
+Redirect opened in a new tab
+Desktop site on
+Mobile site on
+Desktop site on for 
+Mobile site on for 
+Site view reset to default
+Desktop site on for this private tab
+Mobile site on for this private tab
+Open an article first
+Reader mode closed
+Reader mode · ~ min read
+No article found on this page
+Read aloud stopped
+Open a webpage first
+Print service unavailable
+Open a webpage first to capture a screenshot
+Webpage
+Spider__.
+Saved to Pictures/SpiderBrowser
+Save failed
+Screenshot copied
+Couldn't copy screenshot
+Unable to share screenshot
+Share Screenshot
+Updating filter lists…
+Private bookmark removed
+Bookmark removed
+Saved to Private bookmarks
+Bookmark saved
+Enter a valid website link
+Bookmark updated
+Added to Private bookmarks
+Bookmark added
+Enter a folder name
+Folder "" already exists
+Folder "" created
+Folder renamed to ""
+Folder and bookmarks deleted
+Folder removed · bookmarks moved to main list
+Main list
+Moved to 
+Moved  bookmarks to 
+Launcher does not support pinned shortcuts
+Web App
+Added '' to Home screen
+Could not pin shortcut
+Removed  from history
+Deleted 1 history item
+Deleted  history items
+Cleared  from 
+No history in 
+Reopened page
+Reopened  tabs
+Bookmarked 1 page
+Bookmarked  pages
+Already bookmarked
+Opened bookmark
+Opened  tabs
+Removed  bookmarks
+History cleared
+Cookies cleared for 
+Suspicious site blocked
+ is flagged on the Badware / phishing protection list. Continuing could expose your device or personal information.
+Connection is not secure
+HTTPS-Only Mode is active, and  does not support an encrypted HTTPS connection.
+Cookies & site data cleared · Instagram / Facebook login kept
+Cache cleared
+Browsing data cleared · Instagram / Facebook login kept
+Video download on
+Video download off ·  paused
+Video download off · engine stopped
+Settings reset
+Choose Spider Browser as your default browser
+Share link
+Link copied
+Could not copy image
+UTF-8
+Accept
+Image
+Image copied
+Password
+ copied · clears in 30s
+Opened in background tab
+This link cannot be downloaded
+Download started
+Open the YouTube video page, then download
+Open the reel or story first, then tap download
+audio only
+Download started · best quality
+Download started · 
+Open a page with a video first
+Open a YouTube video first (not the home page), then download
+Blocked background popup download
+Saving download…
+This download cannot be saved
+Blocked suspicious download from 
+Download started · adaptive speed
+Blocked drive-by ad download
+this site
+Confirm app package download
+ tried to download an Android app package (APK). Fake 'Update Player' APKs on streaming sites can harm your device. Only continue if you trust this source.
+APK download cancelled
+Access-Control-Allow-Origin
+Adult content blocked
+Redirect blocked · 
+Blocked an ad redirect
+Blocked an app redirect
+Page could not be loaded
+Security certificate warning
+Secure connection failed · 
+This page may contain malware.
+This page is reported as a phishing / deceptive site.
+This page may distribute unwanted software.
+This page may attempt unauthorized billing.
+This website was flagged as potentially harmful by Safe Browsing.
+Dangerous site warning
+Page renderer crashed · Tap Retry to recover
+Tab paused to save memory · Tap Retry to reload
+Tab recovered from renderer crash
+Recovered tab after low memory
+Spotify
+Popup blocked
+This site
+Leave this page?
+Changes you made may not be saved.
+Alert
+Confirm
+Input
+No app installed to open this link
+No app installed for  links
+Open
+Adult popup blocked
+Popup blocked · 
+Popups and redirects allowed on  · reload the page
+Popup guard is active on  again
+Blocked repeated page dialogs
+Range
+Notifications allowed for 
+Notifications blocked for 
+Invisible ad layer removed
+Sponsor
+Skipped 
+Private media
+Unable to resolve host: 
+Authorization
+Accept-Encoding
+Location
+Too many redirects
+Requested range not satisfiable (416)
+Empty HTTP body
+Accept-Ranges
+Server ignored Range header at offset 
+Content-Range
+Content-Length
+Empty range response at byte 
+Back
+Cancel selection
+Deselect all
+Select all
+Cancel
+Just now
+Ephemeral · 
+Open in Spider Browser
+Undo
+Move to parent container
+Move to child element
+Done
+Hidden on 
+Hidden Distracting Items
+No hidden elements
+Everything is visible
+Use Hide Distracting Items from the menu or site icon to dissolve popups, banners, and clutter.
+Restore all
+Restore item
+Hide more
+Show All
+Restore all sites
+No hidden items
+Open the menu on any website and tap Hide distracting items to remove banners, popups, or clutter.
+WEBSITES ()
+Reset
+Open 
+Reset all websites
+Tap a website to restore individual items. Hidden items in Private tabs clear automatically when closed.
+Reset all hidden items?
+Restore all  hidden  across  ?
+Reset all
+Series 
+Heading 1
+Title
+Heading 2
+Subtitle
+Heading 3
+Videos
+Docs
+Images
+Archives
+APKs
+Other
+Night (12–6 AM)
+Charging only
+Unlimited
+ KB/s
+ MB/s
+Not enough storage (need , only  free)
+Storage critically low ( free) · Free up space and retry
+SHA256:
+Repr-Digest
+Digest
+Not enough storage
+Storage critically low
+no space left
+Storage full · Free up space and retry
+unable to resolve host
+No internet or DNS unreachable · Check your connection
+timed out
+Connection timed out · Server was too slow to respond
+Secure SSL handshake failed · Check system clock or network
+Access denied (HTTP 403) · Link may have expired, reload page and retry
+not found
+File not found on server (HTTP 404)
+Download link expired (HTTP 410) · Reload source page
+Too many requests (HTTP 429) · Lower connections or retry in a moment
+Server temporarily unavailable · Retry in a moment
+connection reset
+broken pipe
+ended early
+Connection dropped mid-transfer · Tap retry to resume
+Download failed · Tap retry
+SHA-256 mismatch ·  may be corrupt
+Blob links can't be downloaded directly. Open the video page and try again
+Already downloading 
+Already downloaded · saving copy
+Index/Document.iwa
+META-INF/MANIFEST.MF
+AVI 
+Rar!
+BZh
+SQLite format 3
+Origin
+Blob video
+blob open failed: 
+Failed to write file
+Saved 
+Could not save file from page
+Couldn't save download
+data: URL save failed: 
+Waiting for Wi-Fi…
+Scheduled · 12:00 AM
+Waiting for charger…
+Queued…
+Wi-Fi
+Scheduled
+Connection
+Reconnecting (/)…
+Fetching stream info…
+Extracting video info…
+Updating video engine…
+Merging formats into
+Extracting URL
+Downloading webpage
+API JSON
+Downloading m3u8
+Destination:
+No video was downloaded (the server returned only  bytes)
+Retrying with updated engine…
+Trying another source…
+Switching stream method…
+The download finished but no file was produced
+Server refused range ()
+Empty response
+Connection ended early
+The server refused this link ()
+Download incomplete ( of  bytes)
+Fast
+lookup failed : 
+native HLS fallback : 
+Preparing download…
+fast path failed :  
+Server ignored byte ranges
+Server limits parallel connections
+web page
+error page
+only sent
+access denied
+empty response
+playlist http
+Content-Type
+Server returned a web page instead of media
+Content-Disposition
+ETag
+Last-Modified
+HTTP 
+The server sent a web page instead of the file
+sign in to confirm
+video unavailable
+this video is private
+The link was refused by the server
+The server only sent  of  bytes
+GROUP-ID
+No HLS variant found
+AES-128
+This stream is protected (DRM) and can't be downloaded
+No media segments found in playlist
+PLAYLIST-TYPE:VOD
+Live streams can't be saved as a file while broadcasting
+Downloading audio track…
+Segment  is missing
+Empty playlist
+Playlist HTTP 
+segment already won
+Empty segment
+Server returned error page for segment
+AES/CBC/PKCS5Padding
+Could not decrypt a stream segment
+Share  files
+Share 
+Active Downloads
+Live download progress and status-bar pill
+Completed Downloads
+Alerts when a download finishes or fails
+Connecting to server
+Initializing
+Downloading
+Converting audio
+Merging
+Saving file
+Init
+Merge
+Finish
++ more
+Downloading  files
+Pause all
+Resume
+ downloads paused
+Tap Resume to continue
+Resume all
+Download complete
+Download failed
+Retry
+No file was provided.
+Couldn't read this file. It may have been moved or access was revoked.
+Couldn't open shared text.
+No readable file or text found in this share.
+Could not share file
+No external app found for this file
+Couldn't launch package installer
+Copied
+Spider Viewer
+Opening file…
+Couldn't open file
+Unknown file format or unreadable source.
+Applied as Start Page wallpaper
+Couldn't apply wallpaper
+Saved to Downloads/SpiderBrowser
+Could not save copy
+Universal File Viewer
+More options
+Text size
+Go to page
+Find in file
+Invert colors
+PDF Night mode on
+PDF Night mode off
+Speaker notes
+Share file
+Save copy to Downloads
+Open with another app
+Go to page (1–)…
+Go to page number…
+Find in file…
+Tap to copy
+This PDF may be password-protected or corrupted.
+Cannot render PDF
+Page 
+Decoding image…
+Rotate 90°
+Reset zoom
+Set as Start wallpaper
+Save copy
+Share image
+Preview
+Source
+Saved edited copy
+Could not save file
+Reading text…
+Wrap: On
+Wrap: Off
+Raw
+Pretty JSON
+Try 'Open with another app' from the menu.
+Page break
+Embedded graphic
+Table ·  columns · Swipe horizontally ↔
+Cell copied
+Loading spreadsheet…
+Empty spreadsheet
+No readable rows found in this file.
+ rows ·  cols
+Slide  image
+Slide 
+Slide image
+Zoomed image
+Close image
+No slides found
+Slide  notes
+Close notes
+Opening eBook…
+Couldn't read EPUB
+This eBook may be DRM-protected.
+Previous chapter
+Chapter  of 
+Next chapter
+Inspecting archive…
+Archive root
+ files ·  unpacked
+Extracting…
+Extract all
+Extracted  files to Downloads/SpiderBrowser
+Nothing extracted ()
+Could not extract 
+Install APK
+Browse ZIP
+Package info
+Package ID
+Package ID copied
+SDK Levels
+Min Android API  · Target API 
+Permissions ()
+No special permissions requested.
+No matching permissions.
+APK metadata unavailable
+You can still install or inspect internal ZIP contents above.
+Preparing presentation…
+Nothing to present
+PDF Document
+Vector Graphic
+Word Document
+Spreadsheet
+Presentation
+Table / CSV
+EPUB eBook
+Markdown
+Web Document
+Source Code
+Text Document
+Android Package
+Binary File
+Apple Keynote Presentation
+UTF-8 JSON Text
+UTF-8 Plain Text
+Empty file
+PDF Document (%PDF)
+PNG Image
+JPEG Image
+GIF Image
+WebP Image
+BMP Image
+Microsoft Office Document (OLE2)
+ZIP / Container (PK)
+GZIP Archive
+7-Zip Archive
+RAR Archive
+ELF Native Binary
+SQLite Database
+Windows Executable (PE)
+Android DEX Bytecode
+ISO BMFF Media (MP4/HEIC)
+Matroska / WebM Media
+MP3 Audio
+FLAC Audio
+Ogg Media
+Rich Text Format (RTF)
+UTF-8 Text
+Binary Data
+Microsoft Office
+Rich Text
+String
+Relationship
+Target
+Preview.pdf
+Index/Slide
+Data/
+TSV Table
+CSV Table
+Chapter 
+Find…
+Previous match
+Next match
+Close find
+AGSL_LENS compile failed
+Tabs,  open
+Menu
+Auto 
+Auto
+Couldn't change quality here, kept the current one
+Picture-in-picture is not available here
+Couldn't load captions for this track
+Download language
+Cancel download
+Try again
+Downloaded
+Waiting…
+Downloading · switches when ready
+Downloading language pack…
+Preparing · % · switches when ready
+Preparing · %
+Couldn't download · tap to retry
+English
+Private video
+The page came out empty, try again
+Not enough memory to capture this screen
+Could not prepare storage for screenshot
+Not enough memory to capture this page
+Could not capture this page
+Storage space low · finalizing
+Maximum supported gallery length reached
+Capture failed
+Not enough memory or storage to finish screenshot
+Recovered from previous crash: 
+Recovered from a previous crash · Copy log in Settings → General
+Turn on Background playback to use Picture-in-Picture
+Video download is off
+Pages are not scanned for videos and the downloader uses no memory. Turn it on to detect videos and save them.
+Turn on
+Nothing playing or downloading
+Play a video or open a page with media. Audio, HLS, DASH and video links are detected automatically.
+Show all
+On this page
+Media
+Now playing ·  downloading
+ detected on this page
+Rescan page
+Player
+Download this video
+Back 10 seconds
+Forward 10 seconds
+Downloading 
+All caught up
+ min left
+Starting…
+Finishing
+Downloading · %
+Completed  ·  
+Paused  ·  %
+Failed
+Queued
+Completed
+Local media access enabled
+Permission needed to scan device folders
+Deleted
+Video hidden · Long-pull to unlock
+Hidden  videos · Long-pull to unlock
+Hiding video…
+Hiding  videos…
+Could not hide video
+File deleted
+Deleted  files
+Could not delete file
+Hidden videos
+Authenticate with biometric or password to unlock
+Continue watching
+Favorites
+  ·  online ·  local
+Scanning videos…
+Scanning audio…
+No web link for local video
+Restored to Movies/Spider
+Could not restore video
+Could not share video
+All ()
+Online ()
+Local ()
+No matching history
+Nothing in Continue watching
+Try a different title, site, or folder name.
+Online videos watched in normal tabs appear here for 7 days.
+Local videos you play or pause will appear here.
+Videos you watch in Spider Player or Browser appear here.
+Remove from history
+Removed from Continue watching
+No episodes yet
+No videos here
+Hold any videos in All videos or Folders to add episodes here.
+Try another search or folder.
+Access local videos & music
+Allow permission to browse videos and songs stored on your device. Spider Downloads work even without it.
+Folders
+All videos
+Playlists
+No matching videos
+No videos found
+Downloaded and local device videos will appear here.
+Grant local media access above to browse device videos, or download videos in Spider Browser.
+Hold any video and drag to select multiple files.
+Series & playlists
++ New playlist
+Group web series episodes or movies into playlists for back-to-back playback.
+Playlist is empty
+Release to unlock hidden videos
+Keep pulling for hidden videos
+No favorite songs yet
+No songs here
+Tap the star on any song to keep it here.
+Hold songs in Songs or Folders to add them to this playlist.
+Try a different search.
+Access local music & audio
+Allow permission to organize local MP3, M4A, FLAC & OGG files into folders and playlists.
+Songs
+No audio folders
+Grant local media access or download audio in Spider.
+No matching songs
+No audio files found
+Downloaded and local songs will appear here.
+Grant local media access above to scan your music library.
+Your playlists
+Create playlists to organize your music your way.
+Restored  videos to Movies/Spider
+Could not restore videos
+Could not share videos
+ links copied
+Removed  items from Continue watching
+Removed  from 
+Oldest
+Newest
+Smallest
+Largest
+Shortest
+Longest
+Play from start (0:00)
+Remove from Continue watching
+Play as audio
+Hide & lock
+Removed from Favorites
+Added to Favorites
+Add to playlist
+Remove from playlist
+Removed from 
+File info
+Deleted permanently
+Deleted  videos permanently
+Could not update app icon
+Spider Player icon added to launcher
+Spider Player icon hidden
+Added to 
+New video playlist
+New playlist
+Rename playlist
+Series or playlist name
+Playlist name
+Create
+Save
+Playlist created
+Playlist renamed
+Delete file?
+Delete  files?
+ () will be permanently deleted from your device.
+ selected files () will be permanently deleted from your device.
+Delete playlist?
+"" will be removed. Your media files stay untouched on your device.
+Playlist deleted
+Sort
+Player settings
+Playlist
+Hide
+Search videos or folders
+Search songs or folders
+Close search
+Allow local media
+Yesterday
+Web
+Copy link
+More
+Play all
+Rename
+Delete without asking every time?
+Allow All files access once so Spider Player can delete videos and songs instantly without Android asking every time.
+Allow instant delete
+Delete this time only
+Spider Player icon is active
+Add Spider Player app icon?
+Available in your App Drawer & Home screen as a standalone native app icon. You can hide it anytime.
+Not now
+Hide icon
+Add icon
+New playlist name
+Name
+Size
+Duration
+Resolution
+Format
+Modified
+Online video
+Switch to video PiP
+Stop playback
+Unhide
+No hidden videos yet
+Tap ⋯ → Hide & lock on any video in Spider Player or Downloads to keep it privately locked here.
+Unhide video
+Enter Vault PIN
+Create Vault PIN
+Unlock your private hidden videos
+No phone screen lock detected · Set a 4–6 digit PIN
+Unlock
+Enter at least 4 digits
+Incorrect PIN
+Delete permanently?
+Delete  videos?
+"" will be permanently removed from your Private Vault and cannot be recovered.
+ hidden videos will be permanently removed from your Private Vault and cannot be recovered.
+ DESC
+Spider Downloads
+sign in - google accounts
+google accounts
+choose an account
+sign in
+log in
+sign up
+create account
+create your google account
+just a moment...
+just a moment
+attention required
+checking your browser
+one moment, please
+404 not found
+page not found
+before you continue
+before you continue to youtube
+before you continue to google
+verify you are human
+security check
+new tab
+ - google drive
+google drive
+ - google docs
+ - google sheets
+ - google accounts
+sign in -
+sign in to 
+log in to 
+Share  links
+Not set
+Another app
+Spider Player is already default for 
+Tap Clear defaults in , then come back & tap again
+Clear defaults for  in Android Settings
+Could not open chooser
+Check Remember my choice / Always, then pick Spider Player
+ HDR
+no video track
+no audio track
+merged file is empty
+Best
+not enough free space to save  in Downloads
+no output stream
+deleted while publishing
+Downloads copy of  failed: 
+Blocked non-public URL
+Slice 
+PowerPoint Document
+Workbook
+Current User
+Pictures
+Slide 1
+Data
+Sheet 
+Sheet 1
+Online
+Could not export bookmarks
+Imported  bookmarks
+No new bookmarks found in file
+Bookmarks
+Private · 
+Normal  
+Private  
+Drag ≡ handle up or down to reorder
+Organize with folders
+New folder
+Empty folder
+Drag to reorder folder
+Rename folder
+Delete folder
+No matches
+Folder is empty
+No private bookmarks yet
+No bookmarks yet
+Tap ⋯ → Add bookmark, or hold bookmarks in the main list and move them here.
+Hold any bookmark to multi-select, or tap ⋯ to add or import bookmarks.
+Drag to reorder
+Edit bookmark
+Remove bookmark
+History is empty
+Pages you visit will appear here. Private tabs never save history.
+Low storage · only  free
+Link in clipboard
+Dismiss
+No downloads
+No videos
+No audio
+No documents
+No images
+No archives
+No APKs
+No other files
+Try a different search or category.
+Fast parallel downloads with a built-in HLS downloader. Start from any link, video or audio.
+Downloaded  will appear here.
+File not found
+Only finished downloads can be shared
+Clear history
+Clear finished
+Download options
+Done reordering
+Reorder bookmarks
+Bookmark options
+Private
+Move
+Reopen
+Search 
+Last hour
+last hour
+Last 24 hours
+last 24 hours
+Last 7 days
+last 7 days
+Last 30 days
+last 30 days
+All time
+History is already empty
+Clear all history?
+All visited pages will be removed. Bookmarks and downloads stay.
+Clear all
+Add bookmark
+File picker unavailable
+New private folder
+Folder name
+Move bookmark to folder
+Move  bookmarks to folder
+Main (No folder)
+New folder name
+Create new folder & move
+Delete ""?
+This empty folder will be removed.
+This folder contains  . Choose what to do with them.
+Keep bookmarks in Main list
+Delete all
+Delete local files
+Also delete from device storage
+Keep saved files in local memory
+Open Files → Downloads/SpiderBrowser
+Open downloads folder
+Download settings
+Delete all finished downloads?
+Clear finished downloads?
+All completed and failed files will be permanently deleted from local storage.
+Completed and failed items will be cleared from the list. Saved files stay in local storage.
+Clear list
+Delete  ?
+Remove  ?
+They will be removed from the list and deleted from this device.
+They will be removed from the list only. Saved files stay in local storage.
+Delete download?
+Remove download?
+"" will be removed from the list and deleted from this device.
+"" will be removed from the list only. Saved file stays in local storage.
+ segments ·  done
+ parts ·  done
+ parallel workers
+ connections at the moment
+Parts
+Verified ✓
+Mismatch ✗
+Initializing…
+Converting audio…
+Merging audio & video…
+Saving file…
+Downloading…
+Details
+Match ✓
+Video hidden · Long-pull in Spider Player to unlock
+Install
+Open with
+Download video or audio
+Paste a link or use the open page · YouTube, Instagram, X, TikTok and 1000+ more
+Paste any video or page link
+Paste
+Couldn't tell which video is playing. Open the video page and try again.
+Authenticate to access your encrypted Spider vault
+Vault locked
+Credentials are encrypted locally with Android Keystore AES-256-GCM.
+Unlock with biometrics
+Passwords exported (.csv)
+Could not export passwords
+Imported  passwords
+No valid passwords found in CSV
+Saved
+Weak
+Reused
++ Add login
+Hide generator
+Generator
+Generated password
+MATCHING LOGINS ()
+SAVED LOGINS
+No saved passwords yet
+No matching logins
+Sign in on any website or tap + Add login to store credentials encrypted locally.
+Try another search term.
+Login removed
+Copy password
+SECURITY CHECKUP
+Checking 5-char SHA-1 prefixes…
+No compromised passwords found
+ password(s) appeared in known data breaches
+Opt-in HIBP check · only 5-char SHA-1 prefix is sent
+Check compromised passwords
+Checking…
+Scan
+No saved passwords to check
+AUTOFILL & SECURITY
+Offer to save passwords
+Prompt after signing in (off in Private tabs)
+Autofill suggestions
+Show saved logins & generator on password fields
+Biometric before autofill
+Verify identity before filling a password
+Android Autofill service
+Use Spider Vault across Android apps & Passkeys
+Configure
+Open Android Settings → Passwords & Autofill
+Reset never-saved sites
+ site(s) excluded from save prompts
+Never-saved sites cleared
+IMPORT / EXPORT
+Import passwords (.csv)
+Chrome, Firefox, Edge & Bitwarden CSV format
+Export passwords (.csv)
+Saves unencrypted CSV — keep file private
+Export
+No passwords to export
+Delete all saved passwords
+Permanently wipe the local encrypted vault
+All credentials stay encrypted locally in Android Keystore (AES-256-GCM) and are never uploaded or synced.
+Login updated
+Login saved
+Enter a valid website and password
+Export unencrypted passwords?
+The exported .csv file contains all your passwords in plain text. Anyone with access to the file can read them. Delete it after importing elsewhere.
+Export CSV
+Export passwords
+Authenticate to export unencrypted CSV
+Check for compromised passwords?
+Spider will send ONLY the first 5 characters of each password's SHA-1 hash to Have I Been Pwned (k-anonymity). Your actual passwords and full hashes never leave your device.
+Check now
+All checked passwords look safe
+ compromised password(s) found
+Delete all saved passwords?
+All  login(s) will be permanently removed from this device. Export a backup first if needed.
+Delete all passwords
+Authenticate to clear your encrypted vault
+Password vault cleared
+No username
+Breached
+Show
+Open site
+Copy user
+Copy pass
+Password generator
+Length
+Shorter
+Longer
+Regenerate
+Add login
+Edit login
+Website (e.g. github.com)
+Username or email
+Enter or generate a strong password
+Generate
+Vault
+Dismiss autofill
+Fill from Vault
+Search site or username…
+No saved logins yet.
+No matching logins.
+Fill
+Update saved password?
+Save password?
+Username or email (optional)
+Never
+Update
+Empty
+Enter a password
+Very weak
+Too short or commonly guessed
+High entropy
+Add 
+Fair
+Strong
+Good protection
+Very strong
+Excellent protection
+Add-Padding
+Perf
+Unknown
+Offline
+Ethernet
+Cellular
+ · Data Saver
+Cache
+auto-trimmed  KB
+Cookies
+Audio only
+Next video
+Subtitles loaded
+Unsupported subtitle file
+Spider Player set as default video player
+Couldn't load captions
+No playable stream was found on this page.
+ can't be played on this phone, playing  instead
+ may stutter: this phone has no hardware decoder for it
+Mozilla/5.0
+Slow connection, switched to 
+This phone can't decode , switched to 
+Download manager unavailable
+Already downloaded
+Play the video first to enter Picture-in-Picture
+Fit
+Video 
+Track 
+Low
+The site refused this stream (it is protected or has expired).
+This link is not a playable video file.
+Network problem. Check the connection and retry.
+This phone can't decode this video (an unsupported codec, or too sharp). Play a lower quality, such as 4K or FHD.
+Sleep timer - paused
+Skipped
+Brightness %
+Volume %
+ - release for normal
+Loading stream…
+Open website
+Minimize to PiP
+Aspect mode
+Locked
+Lock screen
+Subtitles
+Undo skip
+Skip 
+Undo 
+Auto ()
+Quality
+Current · 
+Decrease speed by 0.25x
+Tap for 1x
+Increase speed by 0.25x
+Normal
+Audio track
+Audio · 
+Loading…
+External
+Change .srt / .vtt
+Load .srt / .vtt
+No captions available for this video
+Sync
+White
+Yellow
+Cyan
+Dark
+Soft
+Clear
+ min active
+Auto pause playback
+Aspect ratio
+Rotate screen
+Default
+Night mode
+Night mode on · Extra dim
+Night mode off
+Unlock screen
+Unlocked
+Can't play this video
+Browser
+Switch to portrait
+Switch to landscape
+filter list
+invisible overlay
+no tap
+Arial
+eb garamond
+indie flower
+shadows into
+six caps
+extra bold
+plus jakarta
+space grotesk
+Calibri
+Choice
+Fallback
+System / Private DNS
+Cloudflare (1.1.1.1)
+Quad9 (Malware blocking)
+AdGuard DNS
+Custom DoH
+Answer
+Android 9+ required
+Active · 
+Active (Automatic)
+Allow
+Block
+Ask
+Camera
+Microphone
+Notifications
+Tracker
+Popup
+Threat
+Verified TLS
+Unencrypted HTTP
+Certificate Authority
+The website's security certificate has expired.
+The certificate does not match this website's domain name.
+The certificate authority is not trusted by Android.
+The website's certificate is not valid yet (check device clock).
+The certificate date is invalid.
+The website's TLS certificate failed security verification.
+Current page
+Connection is secure ·  blocked
+Local page
+Not secure (HTTP) ·  blocked
+Certificate & TLS
+Local
+Issued to
+Issued by
+Valid from
+Expires
+Ad & tracker blocking
+Fingerprinting shield
+Allow popups on this site
+Distraction Control
+Select & dissolve popups, banners or widgets
+Manage
+Hide Distracting Items
+Show Hidden
+Page zoom
+Custom for 
+Using default (%)
+Zoom out
+Zoom in
+Site view
+Always Desktop
+Always Mobile
+Default (Desktop)
+Default (Mobile)
+Mobile
+Clear site cookies
+Permissions reset
+Wants to use 
+Remember for this site
+Back to safety
+Continue anyway (once)
+Ads blocked
+Popups & jumps
+Threats
+TOP BLOCKED DOMAINS
+Browse websites to see blocked domains here.
+RECENT BLOCKED REQUESTS
+Privacy stats reset
+No blocked requests recorded this session.
+Updating…
+Pending
+ active rules
+ blocked hosts · Updated 
+Updating
+Update frequency
+Daily
+Weekly
+BUILT-IN LISTS
+CUSTOM FILTER LISTS
++ Add URL
+List name (optional)
+Add filter list
+Filter list added · updating
+Enter a valid http(s) filter list URL
+Supports EasyList, uBlock Origin & Hosts formats.
+Remove list
+All filtering runs 100% on-device. Filter lists download directly from EasyList, uBlock Origin (uAssets), AdGuard, StevenBlack & Peter Lowe every  day(s). Spider collects zero telemetry, browsing history, or analytics.
+Auto-reset unused permissions
+SITES ()
+All site permissions reset
+Tap the site icon in the address bar on any website to configure Camera, Mic, Location, Notifications, and Shields.
+Adblock off
+FP off
+Cam: 
+Mic: 
+Loc: 
+Notif: 
+Reset site
+HTTPS-Only Mode
+Fingerprinting protection
+Global Privacy Control (GPC)
+DNS-OVER-HTTPS (DOH)
+Save DoH URL
+Custom DoH saved
+Android Private DNS (DoT/DoH)
+Active
+CLEAR ON EXIT
+Clear history on exit
+Clear cookies on exit
+Clear cache on exit
+UHD
+QHD
+FHD
+Select quality
+Finding best qualities…
+Always best
+Video ()
+Audio ()
+Size unknown
+fira code
+source code
+lucida console
+segoe print
+book antiqua
+Appearance
+Toolbar
+Gestures
+Privacy
+General
+Search engine
+About
+Open-source credits
+Language
+App language
+Website language
+Privacy dashboard
+Filter lists
+Site permissions
+DNS & security
+Hidden distracting items
+Search saved logins
+Search settings
+Clear browsing data?
+History, cookies, cache and form data. Bookmarks, downloads and your Instagram / Facebook login stay (a fresh login on a "new device" can lock the account).
+Reset all settings?
+Every preference returns to its default. Browsing data is kept.
+No settings found for ""
+Light
+Spider Player Media Player local videos music audio songs folders playlists
+Videos, music & playlists
+Adblock on
+Video off
+Player settings remember speed brightness volume resume double tap seek hold swipe gestures auto landscape next
+Auto · 
+English ( unavailable)
+Re-translate using improved glossary & offline engine
+Refresh translations
+Downloads ~30 MB once per language for offline use.
+Auto Device language
+Reload a page to apply.
+Auto App language
+Spider
+Version 
+Updates
+Check for updates
+Spider is up to date
+Couldn't check for updates
+Check automatically
+Ghost-Downloader-3
+Multi-thread dynamic chunk splitting, stall-watchdog & checkpoint resume design
+GPL-3.0
+Super-Video-Downloader
+HLS/DASH stream extraction, website video sniffing & remux architecture
+Crowdsourced YouTube sponsor, intro, outro & filler segment skipping
+LGPL-3.0
+Universal video & audio extraction engine
+Unlicense
+Runs yt-dlp inside Android (JunkFood02, yausername)
+FFmpeg & FFprobe
+Lossless HLS/TS remuxing, HDR merging & MP3/audio conversion
+LGPL / GPL
+Python
+Embedded runtime powering yt-dlp
+Lightweight JavaScript engine bundled for yt-dlp signature extraction
+BSD-3-Clause
+Aurex Browser
+The browser app and interface this one is based on, by AMAN. Modified in December 2026.
+The web engine that loads and draws every page. Modified for use inside an app.
+Apache-2.0
+AndroidX Media3 (ExoPlayer)
+Zero-buffer local playback, adaptive HLS/DASH streaming & Picture-in-Picture
+Jetpack Compose & AndroidX
+120 FPS Liquid Glass UI, WebKit, Core KTX and lifecycle
+Parallel HTTP/1.1 multi-part downloader, HTTP/2 streaming pool & DoH client
+Google ML Kit Translate
+On-device offline translation for 36 app languages
+Google APIs ToS
+Jackson Databind
+JSON parsing for the bundled video extraction engine
+Apache Commons Compress
+ZIP archive extraction for bundled downloader packages
+Kotlin & Coroutines
+Language and structured async concurrency
+EasyList & EasyPrivacy
+Ad and tracker filter rules
+GPL-3.0 / CC BY-SA
+uBlock Origin filters (uAssets)
+Filters, privacy, badware, quick-fixes and unbreak lists
+AdGuard filters
+Base and Mobile Ads lists
+StevenBlack hosts
+Unified ad/malware blocklist and adult-site filter
+Peter Lowe's ad-server list
+Ad-server host list (pgl.yoyo.org)
+Free to use
+Cloudflare 1.1.1.1 (DoH)
+Encrypted DNS-over-HTTPS resolver
+Public DNS
+Quad9 (DoH)
+Security-focused encrypted DNS with malware blocking
+Non-profit
+AdGuard DNS (DoH)
+Privacy-preserving encrypted DNS resolver
+Based on
+Engines
+Libraries
+Downloaded at runtime and refreshed regularly. Thank you to every maintainer.
+Privacy & DNS services
+Optional encrypted DNS-over-HTTPS resolvers used only when enabled in DNS & security.
+Each project belongs to its authors and stays under its own license. Tap a row to open it.
+Theme
+Dark websites
+Auto-detects dark sites and darkens light pages
+Display
+Compact interface
+Slimmer toolbar and tighter layout
+Glass tint
+Background glow
+Start page
+Hold empty space on the start page to shake and rearrange or remove date, clock, bookmarks, and sections.
+Wallpaper
+Custom
+None
+Date
+Clock
+Frequently visited
+Recent history
+Feel
+Haptic feedback
+Medium
+Reduced motion
+Lighter blur and minimal animations
+Dynamic Island
+Allow Live Updates
+Enable
+Drag or tap a control to customize.
+Open a tab to preview the toolbar.
+Every control is on the bar.
+Available · max  icons on the bar
+Behavior
+Toolbar floats over pages and auto-hides smoothly on scroll.
+Pages stay docked cleanly next to the toolbar with zero overlap.
+Toolbar position
+Bottom
+Top
+Floating toolbar
+Overlap website content
+Auto-hide on scroll
+Reset toolbar
+Busy
+Always best quality
+Video engine
+Version
+Problem
+Update engine
+Video engine updated
+Video engine is up to date
+Finish or pause the running downloads first
+Couldn't update · check your connection
+Repair engine
+Repairing…
+bundled build
+Video engine repaired ()
+Video engine repaired
+Pause active downloads first, or reopen Spider and retry
+Queue & speed
+Queued downloads pause on mobile data and resume automatically on Wi-Fi.
+Tap values to cycle simultaneous downloads, speed cap, or download schedule.
+Simultaneous downloads
+Speed limit
+Download schedule
+Wi-Fi only
+Queue downloads until Wi-Fi connects
+Storage
+Visible in Downloads/SpiderBrowser.
+Hidden from Gallery & File Manager.
+Deleting removes local files too.
+Deleting keeps saved files on device.
+Files visibility
+System
+Passwords vault autofill biometric generator breach csv keystore passkey credentials
+Hidden distracting items hide remove elements popup banner distraction control reset
+Protection
+Adblock
+Popup & redirect blocker
+Block 3rd-party cookies
+Trust 
+Clear trusted sites
+Locks & content
+Protected by phone lock ·  adult blocked
+Lock private tabs
+Block adult content
+Update site list
+Updating the adult-site list
+Clear cache
+Clear cookies & site data
+Clear browsing data
+Browsing
+Pull to refresh
+Pull down at top of page to reload
+Swipe address bar
+Left/right for tabs · Swipe up for all tabs
+Lists & Media
+Applies to Start page, Downloads, Bookmarks, History & Spider Player rows.
+Swipe right to delete
+Swipe left to share
+IN MENU
+Nothing here yet.
+Drag ≡ to reorder instantly, or swipe right to hide.
+Hidden
+Reset to default
+System integration
+Set both Default video & Default audio player right here — works simultaneously on HyperOS & all Android phones.
+Spider Player app icon
+Show in App Drawer & Home screen
+Default video player
+Default audio player
+System default apps
+Android settings
+Playback
+Floating media button
+Background playback
+Auto picture-in-picture
+Requires Background playback
+Autoplay
+Online watch history
+Clear online watch history
+Online watch history cleared
+SponsorBlock sponsor selfpromo intro outro preview filler whitelist import export seekbar youtube
+Video quality
+Best selects the highest resolution available (up to 4K). Per-website rules override default.
+Auto adapts to your connection. Tap a preset or website below to lock its resolution.
+Applies automatically on YouTube & streaming sites. Per-website rules override default.
+Preferred resolution Best Auto 4K 1440p 1080p 720p 480p 360p video quality
+Preferred resolution
+Select highest quality available
+Automatic per network
+Default target · 
+Reset per-website quality
+Per-website video qualities reset
+Built-in
+ search engine
+Custom search engines
+ custom search engine
+Remove engine
+Add custom search engine
+Name (e.g. Kagi, Perplexity)
+Search engine added
+Enter a valid name and search URL
+Default browser
+Set default
+Open links in apps
+Open app links in Custom Tabs
+Fast in-app browser for links from other apps
+Data saver
+Block images
+Tabs position
+New tab opens
+Custom new tab URL homepage
+New tab URL saved
+Auto-close inactive
+Storage & reset
+Clean cache
+Freed  & optimized RAM
+Cache & RAM optimized
+Copy log
+Collecting…
+Log copied
+Couldn't copy the log
+Reset all settings
+Saved · 
+Keep playback speed across videos
+Saved · %
+Keep player brightness across videos
+Keep player volume across videos
+Remember
+Remember video speed
+Remember brightness
+Remember volume
+Resume playback
+Continue videos where you left off
+Controls & gestures
+Double-tap seek 5s 10s 15s 30s skip forward rewind player
+Double-tap seek
+Skip ± seconds on double-tap
+Hold-to-speed 1.5x 2x 2.5x 3x long press fast forward playback speed
+Hold-to-speed
+Press & hold video for 
+Swipe gestures
+Brightness, volume & horizontal seek
+Auto fullscreen landscape
+Match screen orientation to video
+Auto-play next
+Continue to next video in queue
+Reset player settings
+Player settings reset
+Getting ready…
+Capturing page · touch to scroll yourself
+Your turn · scroll down, then tap Done
+Filling in gaps…
+Preparing screenshot…
+Maximum gallery-safe length reached
+This screen
+Auto-scroll
+I'll scroll
+Trim screenshot
+Reset crop
+Screenshot part 
+Retake
+Copy image
+Saving…
+Sharing…
+Spider · 
+Auto-skip
+Manual skip
+Seekbar only
+Paid promotions & sponsorships
+Self-promotion
+Merch, Patreon & unpaid plugs
+Interaction reminder
+Like, subscribe & bell reminders
+Intermission / Intro
+Intro animations & pauses
+Endcards / Credits
+Endcards, credits & sign-offs
+Preview / Recap
+Quick recaps or hook previews
+Filler tangent
+Off-topic jokes & tangents
+Non-music section
+Non-music parts in music videos
+Segment
+SponsorBlock settings exported
+Could not export settings
+SponsorBlock settings imported
+Invalid SponsorBlock JSON file
+Segments skipped
+Time saved
+Enable SponsorBlock
+Active ·  categories enabled
+Disabled on YouTube & Player
+CATEGORIES · TAP TO CHANGE ACTION
+Show skip toast
+Notify when a segment is skipped
+Seekbar segment markers
+Highlight colored segments on video timeline
+Skip once per video
+Allow rewinding back into skipped segments
+Skip on YouTube Shorts
+Apply SponsorBlock on /shorts/ videos
+Minimum segment duration
+Ignore segments shorter than this
+CHANNEL WHITELIST
+Add whitelisted channel
+Never skip sponsors on favorite creators
+Remove channel
+Export settings to file
+Import settings from file
+Supports Spider, ReVanced & SponsorBlock JSON
+Copy settings JSON
+Copy full configuration to clipboard
+Paste & import JSON
+Restore configuration from clipboard text
+API server
+SHA-256 hash prefix lookup (private)
+Clear segment cache
+Fetch freshly submitted segments immediately
+SponsorBlock cache cleared
+Reset skip statistics
+Zero out skipped segments & saved time
+SponsorBlock stats reset
+Reset SponsorBlock defaults
+Restore default categories, behavior & server
+Uses SponsorBlock's SHA-256 4-character hash prefix API so your watched video IDs are never sent in plain text.
+Whitelist channel
+Whitelisted 
+Import SponsorBlock JSON
+Paste Spider, ReVanced or official SponsorBlock JSON.
+Import
+Invalid SponsorBlock JSON
+SponsorBlock API server
+Default: 
+API server updated
+Reset SponsorBlock?
+SponsorBlock reset to defaults
+Could not load selected image
+Start page wallpaper
+Drag box or corners · pinch to zoom
+Choose from gallery or image URL
+Apply
+Start page wallpaper applied
+Could not save wallpaper
+Portrait
+Landscape
+Load
+Could not fetch image from URL
+Pick a wallpaper
+Select a photo from your Gallery or load an image URL above, then crop it like your Gallery app.
+Choose from Gallery
+Darken overlay
+Gallery
+Hide URL
+Rotate
+Wallpaper removed
+Could not load selected icon image
+Cancel crop
+Crop icon (1:1)
+Custom shortcut icon
+Site icon
+Shortcut name
+Enter app name
+Clear name
+Icon image
+Could not load image from URL
+No readable text found on this page
+Reading page
+Deprecated in Java
+Text-to-speech unavailable on this device
+Bookmarks Bar
+Spider Bookmarks
+Spider Webpage
+Captions
+Captions 
+Subtitles ()
+Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version
+Dialogue:
+X-TIMESTAMP-MAP
+Close tab
+List
+Grid
+No matching tabs
+Empty group
+No normal tabs
+No private tabs
+Try a different keyword.
+Swipe left on any tab to add it here.
+Tap New tab to get started.
+Tap New tab for a private session.
+Nothing to share on Start page
+Switch view ()
+Tab tools
+Reopen ()
+Merge  dupes
+Search tabs
+Group by domain
+Saved sessions
+Exit split screen
+Close all tabs
+Close all tabs?
+Unpinned tabs will close (pinned tabs stay safe and closed tabs can be reopened).
+Every open tab will close and can be reopened from Recently closed.
+Close all
+Group
+Unpin
+Pin
+Group  
+New group
+Remove from group
+Create a new group to organize selected tabs.
+Tab options
+Rename tab
+Unpin tab
+Pin tab
+Open in split screen
+Duplicate tab
+Custom tab name
+New tab group
+Edit group
+Group name
+Recently closed
+No closed tabs
+No recently closed tabs.
+Session name…
+No saved sessions yet.
+Delete session
+Swap
+Close split
+Select all ()
+Switch to vertical list
+Switch to square cards
+No private tabs open
+No tabs open
+New private
+Recently closed tabs
+Full tab manager
+Merge duplicates
+Close other private tabs
+Close other tabs
+Close all private tabs
+Private start page
+Playing media
+Start
+Reduced
+Low-RAM
+Balanced
+High
+Forward
+Find
+Reader
+Hide items
+Previous paragraph
+Next paragraph
+Stop reading
+Private tabs are locked
+Use your phone lock to continue
+Back to normal tabs
+Blocked by the adult
+Removed from search history
+Cancel editing
+Search or enter website
+Clear text
+Link you copied
+Fill suggestion
+Release to remove
+Download video
+Open in player
+ hidden items
+Connection info
+Stop loading
+Reload
+No actions selected yet.
+Find in page…
+YT Music
+YT Studio
+GitHub Gist
+Claude
+Gemini
+Play Store
+Gmail
+Google Docs
+Google Drive
+Google Maps
+Translate
+Scholar
+Photos
+Instagram
+Facebook
+Threads
+Messenger
+Snapchat
+Discord
+Telegram
+Netflix
+Prime Video
+Hotstar
+Twitch
+Vimeo
+Dailymotion
+Stack Overflow
+Codeforces
+Flipkart
+Myntra
+Zomato
+Swiggy
+Quora
+Pinterest
+IMDb
+Notion
+Figma
+Canva
+Pornhub
+XVideos
+Eporner
+Hacker News
+Amazon
+EEEE d MMMM
+HH:mm
+Remove date
+Remove clock
+Private bookmarks
+Tap − to remove · drag bookmarks to reorder
+Private Browsing
+Date hidden · Re-enable in Settings → Appearance
+Clock hidden · Re-enable in Settings → Appearance
+Hide Frequently visited
+Frequently visited hidden · Re-enable in Settings → Appearance
+Remove site
+Removed 
+Recently visited
+Show less
+Hide Recently visited
+Recently visited hidden · Re-enable in Settings → Appearance
+Removed from history
+Remove history item
+Hide Bookmarks
+Bookmarks hidden · Re-enable in Settings → Appearance
+Add private bookmark
+Site name (optional)
+Website link
+Main
+New
+Delete bookmark
+Page blocked
+Can't open this page
+Check your connection and try again.
+Go back
+Allow this site
+Blocked by mistake? You can allow this site.
+Embedded image
+Open link in new tab
+Open link in background tab
+Copy link address
+Download link
+Download image
+Open image in new tab
+Copy image link
+Share image link
+Next audio
+Large
+Unstash PiP
+Expand video
+Close PiP
+Open in Spider Player
+No connection
+GitHub answered 
+This release has no APK
+Download failed ()
+Download failed (no data)
+Cancelled
+The file did not match its checksum. Try again.
+Couldn't save the update
+No connection. Check your network and try again.
+Up to date
+Couldn't check
+Allow Spider to install updates in the screen that just opened, come back, and tap Install.
+Couldn't open the installer. Try again.
+Update required
+Update available
+Spider  is out. Your version is  releases behind, so it needs an update before you continue.
+Spider  is ready to install.
+Later
+Open release page
+Downloading %
+Video download is off · turn it on in Settings → Downloads
+no video id found for page 
+Hidden video
+Share  videos
+Max
+Engine
+init failed
+The downloader engine could not start on this device ()
+Busy · finish downloads first
+Updated
+direct download HTTP  for 
+github api HTTP 
+direct update error: : 
+update is not available
+update failed
+library update failed: : 
+OK · yt-dlp 
+FAILED · 
+cannot link executable
+Engine files were reset. Close Spider completely, open it again and retry.
+repair preserved updated yt-dlp  (skipped bundled )
+link error, repairing (try ): 
+repair did not finish
+download cancelled
+no such option: --js-runtimes
+no such option: --remote-components
+run failed []: 
+confirm your age
+this video is not available
+private video
+has been removed
+members only
+premieres in
+live event will begin
+unsupported url
+unable to extract
+player response
+signature extraction
+http error 403
+forcing sabr
+older than 90 days
+needs to be reloaded
+requested format is not available
+js runtime
+please report this issue
+CANNOT LINK EXECUTABLE
+unknown reason
+Video engine can't start on this phone (: ). Settings → Video engine → Repair engine, then retry.
+ERROR:
+not a bot
+The site asked for a sign-in check. Sign in to it in the browser, then retry.
+Instagram needs a login for this post. Spider never uses your Instagram account for downloads, so only public posts can be saved.
+Facebook needs a login for this video. Spider never uses your Facebook account for downloads, so only public videos can be saved.
+login required
+rate-limit reached
+This media needs a login. Sign in to the site in the browser, then retry.
+The site refused the video stream (HTTP 403). Open Settings → Downloads → Update now, then retry.
+no video formats
+YouTube gave no playable formats for this video (
+Open a YouTube video (not the home page or a feed) and try again.
+no video could be found
+No downloadable video was found on this page.
+not installed
+Audio/video merging is unavailable on this device.

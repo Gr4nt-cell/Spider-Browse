@@ -1,0 +1,297 @@
+namespace spiderwebview
+
+// Decides about one request: does a filter, a listed host or a well-known advertising address match it?
+
+const MAX_ADDRESS: u64 = 2500
+const MAX_WORDS: u64 = 120
+
+/// What a request is checked against, prepared once.
+struct Ask {
+    url: Vec<u8>
+    /// The host with its port, as it stands in [url].
+    from: u64
+    to: u64
+    page: Vec<u8>
+    third: bool
+    kind: u8
+    main: bool
+}
+
+pub enum Verdict {
+    NoRule
+    Blocked
+    Allowed
+}
+
+/// Offsets of the host in a lower-case address: (start of the authority, end of it, start of the name, end of it).
+fn host_span(url: [u8]) -> (u64, u64, u64, u64) {
+    let from: u64 = 0
+    for i in 0..url.len() {
+        if starts_at(url, i, "://") {
+            from = i + 3
+            break
+        }
+        if url[i] == '/' || url[i] == '?' || url[i] == '#' { break }
+    }
+    let to = from
+    while to < url.len() && url[to] != '/' && url[to] != '?' && url[to] != '#' { to += 1 }
+    let name = from
+    let at = last_index_of(url[from..to], '@')
+    if at != MISS { name = from + at + 1 }
+    let end = name
+    if end < to && url[end] == '[' {
+        while end < to && url[end] != ']' { end += 1 }
+    }
+    while end < to && url[end] != ':' { end += 1 }
+    (from, to, name, end)
+}
+
+/// Checks the filter rules. [main] is a page being opened: only rules without a resource type count there.
+/// [kind] is one T_* bit, or 0 when unknown. With [third] the request counts as coming from another site.
+pub fn Core.check(mut c: Core, address: [u8], page: [u8], kind: u8, third: bool, main: bool) -> Verdict {
+    if c.rules.is_empty() { return .NoRule }
+    let url = lowered(address[0..std.num.min(address.len(), MAX_ADDRESS)])
+    let page_host = lowered(page)
+    if !page_host.is_empty() && c.under(page_host) { return .NoRule }
+    let span = host_span(url)
+    let away = third || (!page_host.is_empty() && !same(site_of(url.view_of()[span.2..span.3]), site_of(page_host)))
+    let ask = Ask { url, from: span.0, to: span.1, page: page_host, third: away, kind, main }
+
+    let hit = c.scan(ask, false)
+    if hit == 0 { return .NoRule }
+    if hit == 2 { return .Blocked }
+    if c.scan(ask, true) > 0 { .Allowed } else { .Blocked }
+}
+
+/// Whether the page's site is one the lists leave alone altogether.
+fn Core.under(c: Core, page: [u8]) -> bool {
+    if c.allowed_sites.is_empty() { return false }
+    let h = page
+    while !h.is_empty() {
+        if c.allowed_sites.contains(hash_of(h, K_SITE)) { return true }
+        h = parent_of(h)
+    }
+    false
+}
+
+/// 0 = nothing matches, 1 = a rule matches, 2 = an "important" one does, which no exception can undo.
+fn Core.scan(mut c: Core, ask: Ask, allow: bool) -> u8 {
+    let all = c.important && !allow
+    let best: u8 = 0
+    let words: u64 = 0
+    let i: u64 = 0
+    while i < ask.url.len() && words < MAX_WORDS {
+        if !is_word(ask.url[i]) {
+            i += 1
+        } else {
+            let j = i
+            while j < ask.url.len() && is_word(ask.url[j]) { j += 1 }
+            if j - i >= 2 {
+                words += 1
+                best = std.num.max(best, c.walk(hash_of(ask.url.view_of()[i..j], if allow { K_ALLOW } else { K_BLOCK }), ask, all))
+                if best == 2 || (best == 1 && !all) { return best }
+            }
+            i = j
+        }
+    }
+    let at: u64 = 0
+    while at < ask.page.len() {
+        best = std.num.max(best, c.walk(hash_of(ask.page.view_of()[at..ask.page.len()], if allow { K_ALLOW_ON } else { K_BLOCK_ON }), ask, all))
+        if best == 2 || (best == 1 && !all) { return best }
+        let dot = index_of(ask.page, '.', at)
+        if dot == MISS { break }
+        at = dot + 1
+    }
+    let loose = if allow { c.loose_allow.len() } else { c.loose_block.len() }
+    for k in 0..loose {
+        let id = if allow { c.loose_allow[k] } else { c.loose_block[k] }
+        if c.holds(id, ask) {
+            if c.rules[id.to_u64()].flags & F_IMPORTANT != 0 { return 2 }
+            best = 1
+            if !all { return best }
+        }
+    }
+    best
+}
+
+/// Tries the rules of one chain.
+fn Core.walk(mut c: Core, key: u64, ask: Ask, all: bool) -> u8 {
+    let best: u8 = 0
+    let tag = (key >> 32).to_u32()
+    let at = c.heads[key % HEADS]
+    while at != NONE {
+        let l = c.links[at.to_u64()]
+        if l.key == tag && l.size == 0 && c.holds(l.value, ask) {
+            if c.rules[l.value.to_u64()].flags & F_IMPORTANT != 0 { return 2 }
+            best = 1
+            if !all { return best }
+        }
+        at = l.next
+    }
+    best
+}
+
+fn listed(host: [u8], domains: [u8]) -> bool {
+    let at: u64 = 0
+    while at < domains.len() {
+        let bar = index_of(domains, '|', at)
+        let end = if bar == MISS { domains.len() } else { bar }
+        let d = domains[at..end]
+        if host.len() >= d.len() && starts_at(host, host.len() - d.len(), d) && (host.len() == d.len() || host[host.len() - d.len() - 1] == '.') {
+            return true
+        }
+        at = end + 1
+    }
+    false
+}
+
+fn Core.holds(mut c: Core, id: u32, ask: Ask) -> bool {
+    let r = c.rules[id.to_u64()]
+    if r.flags & F_THIRD != 0 && !ask.third { return false }
+    if r.flags & F_FIRST != 0 && ask.third { return false }
+    if ask.main {
+        // Rules for scripts, pictures and the like never stop a page from opening.
+        if r.types != 0 { return false }
+    } else if ask.kind != 0 {
+        if r.types != 0 && r.types & ask.kind == 0 { return false }
+        if r.not_types & ask.kind != 0 { return false }
+    } else if r.types != 0 && r.types & (T_SCRIPT | T_IMAGE | T_XHR | T_OTHER) == 0 {
+        return false
+    }
+    if r.on_size > 0 && (ask.page.is_empty() || !listed(ask.page, c.part(r.on, r.on_size.to_u32()))) { return false }
+    if r.off_size > 0 && !ask.page.is_empty() && listed(ask.page, c.part(r.off, r.off_size.to_u32())) { return false }
+    if r.flags & F_REGEX != 0 { return c.pattern_found(id, r, ask.url) }
+    let p = c.part(r.text, r.size.to_u32())
+    if r.flags & F_HOST != 0 {
+        let at = ask.from
+        while at <= ask.to {
+            if fits(ask.url, at, p, r.flags & F_END != 0) { return true }
+            let dot = index_of(ask.url, '.', at)
+            if dot == MISS || dot >= ask.to { break }
+            at = dot + 1
+        }
+        return false
+    }
+    if r.flags & F_START != 0 { return fits(ask.url, 0, p, r.flags & F_END != 0) }
+    if p.is_empty() { return true }
+    let first = p[0]
+    for at in 0..=ask.url.len() {
+        if first == '^' || (at < ask.url.len() && ask.url[at] == first) {
+            if fits(ask.url, at, p, r.flags & F_END != 0) { return true }
+        }
+    }
+    false
+}
+
+/// Matches one stretch without '*' at [at]. '^' is a separator or the end of the address. Gives the end or MISS.
+fn stretch(url: [u8], at: u64, p: [u8]) -> u64 {
+    let u = at
+    for k in 0..p.len() {
+        if p[k] == '^' {
+            if u < url.len() {
+                if !is_separator(url[u]) { return MISS }
+                u += 1
+            }
+        } else {
+            if u >= url.len() || url[u] != p[k] { return MISS }
+            u += 1
+        }
+    }
+    u
+}
+
+/// Whether the whole pattern matches when its first stretch starts at [at].
+fn fits(url: [u8], at: u64, p: [u8], to_end: bool) -> bool {
+    let a: u64 = 0
+    let u = at
+    let first = true
+    while a < p.len() {
+        let star = index_of(p, '*', a)
+        let b = if star == MISS { p.len() } else { star }
+        if b > a {
+            let last = b == p.len()
+            let part = p[a..b]
+            let end: u64 = MISS
+            if first {
+                end = stretch(url, u, part)
+                if last && to_end && end != url.len() { return false }
+            } else {
+                let s = u
+                while s <= url.len() {
+                    end = stretch(url, s, part)
+                    if end != MISS && (!last || !to_end || end == url.len()) { break }
+                    end = MISS
+                    s += 1
+                }
+            }
+            if end == MISS { return false }
+            u = end
+        }
+        first = false
+        a = b + 1
+    }
+    true
+}
+
+fn compile(source: str) -> Option<regex.Matcher> {
+    let made = try regex.Matcher.compile("(?i)$source", regex.CompileOptions { unicode: false })
+    made.ok()
+}
+
+/// Rules written as regular expressions are compiled when they are first needed.
+fn Core.pattern_found(mut c: Core, id: u32, r: Rule, url: [u8]) -> bool {
+    if !c.patterns.contains(id) {
+        let source = std.text.from_utf8_lossy(c.part(r.text, r.size.to_u32()))
+        let made: Compiled = match move compile(source) {
+            .Some(m) => .Ready(m)
+            .None => .Refused
+        }
+        c.patterns.insert(id, move made)
+    }
+    match c.patterns.get_view(id) {
+        .Some(p) => if p is .Ready(m) { regex.is_match_bytes(m, url) } else { false }
+        .None => false
+    }
+}
+
+/// Addresses that are advertising or tracking whatever site they are on.
+const KNOWN: [str; 13] = [
+    r"/pagead/|/adsbygoogle|/adserver|/adservice|/get_midroll|/api/stats/ads"
+    r"/(ad|ads|adv|advert|advertisement|sponsor|sponsored)(/|\?|$)"
+    r"/(tracker|tracking|pixel|beacon|telemetry|analytics)(/|\?|$)"
+    r"/(popunder|interstitial|prebid|bidder|rtb|clicktrack|clickid)(/|\?|$)"
+    r"\.(gif|png|jpg)(\?|#)?.*(utm_|ad_|adid|click|impression|track)"
+    r"(doubleclick|googlesyndication|googleadservices|googleads|admob|adnxs|taboola|outbrain|popads|propellerads|exoclick|adsterra|amazon-adsystem|adsrvr|rubiconproject|pubmatic|openx|criteo|moatads|teads|adform|yieldmo|smartadserver|spotxchange|spotxcdn|tritondigital|adswizz|springserve|innovid|connatix|aniview|primis)\.(net|com|org|io|tv|tech)"
+    r"spotx\.tv|redditstatic\.com/ads/|alb\.reddit\.com|events\.reddit|pixel\.reddit|stats\.wp\.com|pixel\.wp\.com|app-measurement\.com|fbevents\.js|scevent\.min\.js"
+    r"(youtube\.com|youtube-nocookie\.com)/(pagead|get_midroll_info|api/stats/ads|pcs/activeview|api/stats/atr|ptracking|youtubei/v1/player/ad_break)"
+    r"googleads\.g\.doubleclick\.net|securepubads\.g\.doubleclick\.net|static\.doubleclick\.net|adservice\.google\.|ads\.youtube\.com|imasdk\.googleapis\.com|s0\.2mdn\.net|static\.2mdn\.net"
+    r"/vast(/|\.xml|\?)|/vpaid|/adrule|/adrequest|/adcall|/adsystem|/adunit|/adserver/|/openads/"
+    r"facebook\.com/tr|connect\.facebook\.net/.*/sdk|analytics\.twitter\.com|scorecardresearch\.com|quantserve\.com|chartbeat\.com"
+    r"googletagmanager|google-analytics|hotjar|mixpanel|segment\.io|amplitude|fullstory|smartlook|mouseflow|luckyorange|clarity\.ms|bugsnag|sentry\.io"
+    r"adclick|adredirect|redirector|/clk\?|aff_id=|affid=|utm_campaign=ad|syndication|feedads|adzone|adframe|adbox|banner_ad|sponsorbox|sponsor-box"
+]
+
+pub fn Core.known_address(mut c: Core, address: [u8]) -> bool {
+    if c.words.is_empty() {
+        for source in KNOWN {
+            if move compile(source) is .Some(m) { c.words.push(move m) }
+        }
+    }
+    let url = address[0..std.num.min(address.len(), MAX_ADDRESS)]
+    for m in c.words {
+        if regex.is_match_bytes(m, url) { return true }
+    }
+    false
+}
+
+/// Whether the address's host, or a domain above it, is on the list of advertising hosts.
+pub fn Core.listed_host(c: Core, address: [u8]) -> bool { c.address_listed(address, K_HOST) }
+
+/// The same for the list of dangerous sites.
+pub fn Core.dangerous(c: Core, address: [u8]) -> bool { c.address_listed(address, K_BAD) }
+
+fn Core.address_listed(c: Core, address: [u8], seed: u64) -> bool {
+    let url = lowered(address[0..std.num.min(address.len(), MAX_ADDRESS)])
+    let span = host_span(url)
+    c.host_listed(url.view_of()[span.2..span.3], seed)
+}

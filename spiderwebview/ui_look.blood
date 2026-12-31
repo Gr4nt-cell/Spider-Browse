@@ -1,0 +1,173 @@
+namespace spiderwebview
+
+// The design's colours and line drawings.
+
+@derive(Copy)
+struct Look {
+    dark: bool
+    text: u32
+    soft: u32
+    faint: u32
+    accent: u32
+    /// Panels, the floating bar, rows on a panel, small buttons on a row.
+    glass: u32
+    bar: u32
+    row: u32
+    button: u32
+    line: u32
+    good: u32
+}
+
+/// [clear] is the see-through share of the glass the person chose, 0.08 to 0.55; the design's own is 0.24.
+fn Look.of(dark: bool, private: bool, clear: f32) -> Look {
+    if private {
+        return Look {
+            dark: true, text: 0xFFF5F3FF, soft: 0xB8F5F3FF, faint: 0x80F5F3FF, accent: 0xFFA855F7,
+            glass: with_alpha(0x181226, clear + 0.24), bar: with_alpha(0x181226, clear + 0.36),
+            row: 0x1AFFFFFF, button: 0x30FFFFFF, line: 0x38FFFFFF, good: 0xFF34D399,
+        }
+    }
+    if dark {
+        return Look {
+            dark: true, text: 0xFFF8FAFC, soft: 0xB8F8FAFC, faint: 0x80F8FAFC, accent: 0xFF3B9BFF,
+            glass: with_alpha(0x141826, clear + 0.14), bar: with_alpha(0x121624, clear + 0.32),
+            row: 0x1AFFFFFF, button: 0x30FFFFFF, line: 0x38FFFFFF, good: 0xFF34D399,
+        }
+    }
+    Look {
+        dark: false, text: 0xFF0F172A, soft: 0xAD0F172A, faint: 0x750F172A, accent: 0xFF007AFF,
+        glass: with_alpha(0xFFFFFF, clear), bar: with_alpha(0xFFFFFF, clear + 0.18),
+        row: with_alpha(0xFFFFFF, clear + 0.06), button: with_alpha(0xFFFFFF, clear + 0.36),
+        line: 0x6BFFFFFF, good: 0xFF059669,
+    }
+}
+
+fn with_alpha(rgb: u32, a: f32) -> u32 { (std.f32.clamp(a, 0.0, 1.0) * 255.0).to_u32() << 24 | (rgb & 0xFFFFFF) }
+
+/// The clock's glass: top, middle, bottom and rim, then the date's two colours.
+fn clock_tint(wall: u32, dark: bool, private: bool) -> str {
+    if private { return "EBF3E8FF 8FC084FC 5C7C3AED EBFAF5FF F5F3E8FF DBC084FC" }
+    match wall {
+        1 => "F0BAE6FD 9E38BDF8 6B0EA5E9 F0F0F9FF ${date_tint(dark, "F20EA5E9 D10284C7")}"
+        2 => "F0FEF08A 9EFB923C 70F43F5E F0FFF7ED ${date_tint(dark, "F2F97316 D6E11D48")}"
+        3 if !dark => "EB818CF8 9E6366F1 6B4F46E5 F0FFFFFF F24F46E5 D14338CA"
+        3 => "EBE0E7FF 8F818CF8 5738BDF8 EBFFFFFF F5E0E7FF DB818CF8"
+        _ => "EBA7F3D0 9E34D399 6B10B981 EBECFDF5 ${date_tint(dark, "EB10B981 D1059669")}"
+    }
+}
+
+/// The date is near white on the dark walls, where the wall's own colour would not show.
+fn date_tint(dark: bool, own: str) -> str { if dark { "F5FFFFFF D1BBF7D0" } else { own.clone() } }
+
+/// Two colours of a tab's cover, always the same ones for a site.
+fn cover(host: str) -> (u32, u32) {
+    let n: u32 = 7
+    for i in 0..host.len() { n = (n * 31 + host.byte(i).to_u32()) % 1000003 }
+    match n % 7 {
+        0 => (0xE638BDF8, 0xD96366F1)
+        1 => (0xE6A855F7, 0xD9F472B6)
+        2 => (0xE6F43F5E, 0xD9FB923C)
+        3 => (0xE610B981, 0xD90F766E)
+        4 => (0xE62563EB, 0xD914B8A6)
+        5 => (0xE6D97706, 0xD9DC2626)
+        _ => (0xE6475569, 0xD90F172A)
+    }
+}
+
+// Line drawings on a 24 by 24 grid, as SVG path data.
+const ICON_BACK: str = "m15 18-6-6 6-6"
+const ICON_FORWARD: str = "m9 18 6-6-6-6"
+const ICON_SHARE: str = "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"
+const ICON_SUN: str = "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+const ICON_MOON: str = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
+const ICON_MENU: str = "M4 7h16M4 12h10M4 17h14"
+const ICON_LOCK: str = "M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"
+const ICON_OPEN_LOCK: str = "M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 7.6-1.8"
+const ICON_RELOAD: str = "M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"
+const ICON_CLOSE: str = "M18 6 6 18M6 6l12 12"
+const ICON_SEARCH: str = "M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 20l-3.5-3.5"
+const ICON_PLUS: str = "M12 5v14M5 12h14"
+const ICON_SHIELD: str = "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"
+const ICON_COPY: str = "M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+const ICON_BOOKMARK: str = "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+const ICON_BOOK: str = "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+const ICON_FILE: str = "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"
+const ICON_SEND: str = "M22 2 11 13M22 2l-7 20-4-9-9-4z"
+const ICON_HOME: str = "M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"
+const ICON_DOWNLOAD: str = "M12 3v12M7 10l5 5 5-5M4 20h16"
+const ICON_CLOCK: str = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2"
+const ICON_MASK: str = "M3 11h18M6 11l1.5-6h9L18 11M3.5 16.500a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0M13.500 16.500a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0M10.500 16c1-.7 2-.7 3 0"
+const ICON_FIND: str = "M4 6h16M4 12h6M4 18h5M12.500 15.500a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0M21 21l-2.500-2.500"
+const ICON_DESKTOP: str = "M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 16v4M8 20h8"
+const ICON_READER: str = "M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 8h8M8 12h8M8 16h5"
+const ICON_SPEAK: str = "M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"
+const ICON_KEY: str = "M3 15.500a4.500 4.500 0 1 0 9 0a4.500 4.500 0 1 0-9 0M11 12.500 20 3.500M17 6.500l3 3M14 9.500l2 2"
+const ICON_PRINT: str = "M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"
+const ICON_SPLIT: str = "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 12h18"
+const ICON_ADD_HOME: str = "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8"
+const ICON_HIDE: str = "M3 3l18 18M10.600 5.100A10 10 0 0 1 12 5c6 0 9.500 7 9.500 7a17 17 0 0 1-2.700 3.600M6.500 6.600A16 16 0 0 0 2.500 12S6 19 12 19a9.600 9.600 0 0 0 4.500-1.100M9.900 9.900a3 3 0 0 0 4.200 4.200"
+const ICON_CAMERA: str = "M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8.500 12a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0"
+const ICON_SETTINGS: str = "M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"
+const ICON_TABS: str = "M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM3 16V5a2 2 0 0 1 2-2h11"
+const ICON_DOTS: str = "M12 5h.01M12 12h.01M12 19h.01"
+const ICON_TICK: str = "M5 12.5l4.5 4.5L19 7.5"
+const ICON_SIDEBAR: str = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9.5 4v16"
+const ICON_PAGE_MENU: str = "M5 5h14v8H5zM5 17h14M5 20.5h9"
+const ICON_MORE: str = "M5 12h.01M12 12h.01M19 12h.01"
+const ICON_FILL: str = "M17 17 7 7M7 15V7h8"
+
+/// The drawing of a control by its name in the settings, the same in the dock and in the menu.
+fn action_icon(name: str) -> str {
+    match name {
+        "back" => ICON_BACK
+        "forward" => ICON_FORWARD
+        "home" => ICON_HOME
+        "download" | "downloads" => ICON_DOWNLOAD
+        "bookmark" => ICON_BOOKMARK
+        "share" => ICON_SHARE
+        "newtab" => ICON_PLUS
+        "private" => ICON_MASK
+        "close_tab" => ICON_CLOSE
+        "find" => ICON_FIND
+        "darksite" => ICON_MOON
+        "theme" => ICON_SUN
+        "reader" => ICON_READER
+        "tts" => ICON_SPEAK
+        "split" => ICON_SPLIT
+        "desktop" => ICON_DESKTOP
+        "history" => ICON_CLOCK
+        "hide_items" => ICON_HIDE
+        "screenshot" => ICON_CAMERA
+        "passwords" => ICON_KEY
+        "print" => ICON_PRINT
+        "add_home" => ICON_ADD_HOME
+        "settings" => ICON_SETTINGS
+        "tabs" => ICON_TABS
+        _ => ICON_MORE
+    }
+}
+
+fn action_name(name: str) -> str {
+    match name {
+        "back" => "Back"
+        "forward" => "Forward"
+        "home" => "Home"
+        "download" => "Downloads"
+        "bookmark" => "Bookmark"
+        "share" => "Share"
+        "newtab" => "New tab"
+        "private" => "Private tab"
+        "close_tab" => "Close tab"
+        "find" => "Find in page"
+        "darksite" => "Dark mode"
+        "theme" => "Light or dark glass"
+        "reader" => "Reader"
+        "split" => "Split screen"
+        "desktop" => "Desktop site"
+        "history" => "History"
+        "hide_items" => "Hide distracting items"
+        "screenshot" => "Long screenshot"
+        "tabs" => "Tabs"
+        _ => name.clone()
+    }
+}

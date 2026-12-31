@@ -1,0 +1,18 @@
+namespace spiderwebview
+
+test "the site of a host" {
+    assert same(site_of(b"a.b.example.com"), b"example.com")
+    assert same(site_of(b"a.example.co.uk"), b"example.co.uk")
+    assert same(site_of(b"example.com"), b"example.com")
+    assert same(site_of(b"10.0.0.7"), b"10.0.0.7")
+    assert same(site_of(b"localhost"), b"localhost")
+}
+
+test "trimming and searching" {
+    assert same(trimmed(b"  a b\r\n"), b"a b")
+    assert same(trimmed(b"   "), b"")
+    assert index_of(b"a.b", '.', 0) == 1
+    assert index_of(b"a.b", 'z', 0) == MISS
+    assert same(parent_of(b"a.b.c"), b"b.c")
+    assert same(parent_of(b"c"), b"")
+}

@@ -1,0 +1,109 @@
+namespace spiderwebview
+
+// Byte helpers. Addresses and filter lists are matched as lower-case bytes, never as decoded text.
+
+/// "No position": returned by the matching helpers instead of an offset.
+const MISS: u64 = 0xFFFF_FFFF_FFFF_FFFF
+
+fn lower(c: u8) -> u8 {
+    if c >= 'A' && c <= 'Z' { c + 32 } else { c }
+}
+
+fn lower_into(mut out: Vec<u8>, src: [u8]) {
+    for i in 0..src.len() { out.push(lower(src[i])) }
+}
+
+fn lowered(src: [u8]) -> Vec<u8> {
+    let out: Vec<u8> = Vec.with_capacity(src.len())
+    lower_into(mut out, src)
+    out
+}
+
+/// A letter, digit or '%': the characters that make up a word of an address.
+fn is_word(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '%'
+}
+
+/// What '^' stands for in a filter.
+fn is_separator(c: u8) -> bool {
+    !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == '%')
+}
+
+fn is_blank(c: u8) -> bool { c <= ' ' }
+
+fn trimmed(s: [u8]) -> [u8] {
+    let a: u64 = 0
+    let b: u64 = s.len()
+    while a < b && is_blank(s[a]) { a += 1 }
+    while b > a && is_blank(s[b - 1]) { b -= 1 }
+    s[a..b]
+}
+
+fn index_of(s: [u8], c: u8, from: u64) -> u64 {
+    let i: u64 = from
+    while i < s.len() {
+        if s[i] == c { return i }
+        i += 1
+    }
+    MISS
+}
+
+fn last_index_of(s: [u8], c: u8) -> u64 {
+    let i: u64 = s.len()
+    while i > 0 {
+        i -= 1
+        if s[i] == c { return i }
+    }
+    MISS
+}
+
+fn has_byte(s: [u8], c: u8) -> bool { index_of(s, c, 0) != MISS }
+
+fn starts_at(s: [u8], at: u64, word: [u8]) -> bool {
+    if at > s.len() || word.len() > s.len() - at { return false }
+    for i in 0..word.len() {
+        if s[at + i] != word[i] { return false }
+    }
+    true
+}
+
+fn same(a: [u8], b: [u8]) -> bool { a.len() == b.len() && starts_at(a, 0, b) }
+
+fn is_one_of(s: [u8], words: [str]) -> bool {
+    for w in words {
+        if same(s, w) { return true }
+    }
+    false
+}
+
+/// FNV-1a, 64 bits, with a seed that keeps the tables apart.
+@overflow(wrap)
+fn hash_of(s: [u8], seed: u64) -> u64 {
+    let h: u64 = 0xCBF2_9CE4_8422_2325 ^ seed
+    for i in 0..s.len() {
+        h = (h ^ s[i].to_u64()) * 0x100_0000_01B3
+    }
+    h ^ (h >> 32)
+}
+
+/// The part of [host] after its first dot, or an empty slice.
+fn parent_of(host: [u8]) -> [u8] {
+    let dot = index_of(host, '.', 0)
+    if dot == MISS { host[host.len()..host.len()] } else { host[dot + 1..host.len()] }
+}
+
+/// "a.b.example.co.uk" -> "example.co.uk". Addresses made of digits stay whole.
+fn site_of(h: [u8]) -> [u8] {
+    let last = last_index_of(h, '.')
+    if last == MISS || last == 0 { return h }
+    let prev = last_index_of(h[0..last], '.')
+    if prev == MISS { return h }
+    let end = h[h.len() - 1]
+    if end >= '0' && end <= '9' { return h }
+    if h.len() - last - 1 == 2 && is_one_of(h[prev + 1..last], ["co", "com", "org", "net", "gov", "edu", "ac", "or", "ne", "go"]) {
+        if prev == 0 { return h }
+        let third = last_index_of(h[0..prev], '.')
+        return if third == MISS { h } else { h[third + 1..h.len()] }
+    }
+    h[prev + 1..h.len()]
+}
